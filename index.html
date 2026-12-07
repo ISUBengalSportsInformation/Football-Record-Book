@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISU Football — Record Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0f14;--surface:#13161e;--surface2:#1a1e28;--border:#252a38;
+  --orange:rgb(244,121,32);--orange-dim:rgba(244,121,32,0.15);--orange-hover:rgb(255,145,60);
+  --text:#e8e4d9;--text-dim:#6b7185;--text-mid:#9ea3b4;
+  --good:#4caf7d;--warn:#e8c840;--info:#5b9bd5;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(244,121,32,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(244,121,32,.025) 1px,transparent 1px);
+  background-size:40px 40px;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(13,15,20,.96);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(8px);display:flex;align-items:center;padding:0 24px;flex-wrap:wrap;}
+.nav-brand{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.08em;color:var(--orange);
+  padding:14px 0;margin-right:28px;white-space:nowrap;}
+.nav-tabs{display:flex;}
+.nav-tab{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--text-dim);padding:16px 14px;cursor:pointer;border-bottom:2px solid transparent;
+  transition:color .2s,border-color .2s;white-space:nowrap;}
+.nav-tab:hover{color:var(--text-mid);}
+.nav-tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+
+/* PAGES */
+.page{display:none;position:relative;z-index:1;}
+.page.active{display:block;}
+.inner{padding:28px 24px;max-width:1200px;margin:0 auto;}
+.inner-md{padding:28px 24px;max-width:820px;margin:0 auto;}
+
+/* TYPE */
+.page-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.06em;line-height:1;}
+.page-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--text-dim);margin-top:4px;}
+.section-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--orange);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+
+/* TRACK TABS */
+.track-tabs{display:flex;margin-bottom:20px;border-bottom:1px solid var(--border);}
+.track-tab{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text-dim);padding:10px 18px;cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-1px;transition:all .15s;}
+.track-tab:hover{color:var(--text-mid);}
+.track-tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+.track-badge{display:inline-block;font-size:8px;background:var(--surface2);border:1px solid var(--border);
+  padding:1px 5px;margin-left:5px;vertical-align:middle;}
+.track-tab.active .track-badge{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+
+/* GROUP TABS */
+.group-tabs{display:flex;gap:0;margin-bottom:20px;flex-wrap:wrap;}
+.group-tab{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;
+  padding:6px 14px;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);
+  cursor:pointer;transition:all .15s;}
+.group-tab:hover{border-color:var(--text-mid);color:var(--text);}
+.group-tab.active{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+
+/* CARDS */
+.category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:28px;}
+.cat-card{background:var(--surface);border:1px solid var(--border);overflow:hidden;}
+.cat-card-header{background:var(--surface2);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+.cat-card-title{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text);}
+.cat-card-group{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);}
+.record-list{padding:4px 0;}
+.record-row{display:grid;grid-template-columns:26px 1fr 68px 58px;align-items:center;padding:4px 14px;gap:6px;transition:background .12s;}
+.record-row:hover{background:var(--surface2);}
+.record-row.active-player{background:rgba(244,121,32,.05);}
+.rr-rank{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);text-align:right;}
+.rr-name{font-family:'IBM Plex Sans',sans-serif;font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rr-name.active{color:var(--orange);font-weight:600;}
+.rr-year{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);text-align:right;}
+.rr-stat{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--text);text-align:right;}
+.active-tag{display:inline-block;background:var(--orange-dim);color:var(--orange);font-family:'IBM Plex Mono',monospace;font-size:8px;padding:1px 4px;margin-left:3px;vertical-align:middle;}
+
+/* PANEL */
+.panel{background:var(--surface);border:1px solid var(--border);margin-bottom:18px;}
+.panel-header{background:var(--surface2);border-bottom:1px solid var(--border);padding:11px 18px;display:flex;justify-content:space-between;align-items:center;}
+.panel-title{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text);}
+.panel-body{padding:18px;}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.form-field{display:flex;flex-direction:column;gap:5px;}
+.form-field label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);}
+.form-field input,.form-field select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;width:100%;}
+.form-field input:focus,.form-field select:focus{border-color:var(--orange);}
+.form-field select option{background:var(--surface2);}
+textarea.paste-area{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.6;outline:none;resize:vertical;min-height:200px;transition:border-color .2s;}
+textarea.paste-area:focus{border-color:var(--orange);}
+textarea.paste-area::placeholder{color:var(--border);}
+
+/* BUTTONS */
+.btn{font-family:'Bebas Neue',sans-serif;letter-spacing:.1em;font-size:1rem;padding:10px 20px;cursor:pointer;border:none;transition:background .15s;}
+.btn-primary{background:var(--orange);color:var(--bg);}
+.btn-primary:hover{background:var(--orange-hover);}
+.btn-secondary{background:var(--surface2);color:var(--text-mid);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--text-mid);color:var(--text);}
+.btn-danger{background:#6b2020;color:#ffaaaa;border:1px solid #8b3030;}
+.btn-danger:hover{background:#7b2828;}
+.btn-sm{font-size:.8rem;padding:6px 12px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+/* TABLES */
+.parse-table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11px;margin-top:10px;}
+.parse-table th{background:var(--surface2);color:var(--text-dim);font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;text-align:left;border-bottom:1px solid var(--border);}
+.parse-table td{padding:4px 8px;border-bottom:1px solid var(--surface2);color:var(--text);}
+.parse-table td input{background:transparent;border:none;border-bottom:1px dashed var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;width:100%;outline:none;padding:2px 0;}
+.parse-table td input:focus{border-bottom-color:var(--orange);}
+.parse-table tr:hover td{background:var(--surface2);}
+
+.rec-table{width:100%;border-collapse:collapse;margin-bottom:24px;}
+.rec-table thead tr{background:var(--surface);border-top:2px solid var(--orange);}
+.rec-table th{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.rec-table .cat-row td{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);padding:8px 10px 4px;background:var(--surface2);border-top:1px solid var(--border);}
+.rec-table .data-row td{padding:4px 10px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-bottom:1px solid var(--surface2);}
+.rec-table .data-row:hover td{background:var(--surface);}
+.rec-table .data-row.active-row td{background:rgba(244,121,32,.05);}
+.rec-table .rank-col{color:var(--text-dim);width:28px;}
+.rec-table .name-col{color:var(--text);font-weight:600;}
+.rec-table .name-col.active{color:var(--orange);}
+.rec-table .year-col{color:var(--text-dim);font-size:10px;}
+.rec-table .stat-col{text-align:right;color:var(--text);}
+.rec-table .gap-col{text-align:right;font-size:10px;color:var(--good);}
+.rec-table .gap-col.close{color:var(--warn);}
+.rec-table .gap-col.on-list{color:var(--orange);}
+.rec-table .opp-col{color:var(--text-dim);font-size:10px;}
+
+/* GAME LOG */
+.game-history-row{display:grid;grid-template-columns:110px 1fr auto;align-items:center;padding:8px 18px;border-bottom:1px solid var(--surface2);gap:12px;}
+.game-history-row:last-child{border-bottom:none;}
+.gh-date{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}
+.gh-opp{font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:500;}
+.gh-meta{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:.05em;}
+
+/* PARSE SECTIONS */
+.parse-section{margin-top:14px;}
+.parse-section-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--text-mid);padding:5px 0;border-bottom:1px solid var(--border);margin-bottom:4px;
+  display:flex;justify-content:space-between;}
+.parse-section-label .count{color:var(--good);}
+.parse-section-label .zero{color:var(--text-dim);}
+
+/* ALERTS */
+.alert-box{background:rgba(244,121,32,.08);border:1px solid rgba(244,121,32,.35);border-left:3px solid var(--orange);padding:12px 16px;margin-bottom:14px;}
+.alert-box .alert-title{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;color:var(--orange);margin-bottom:6px;}
+.alert-box .alert-row{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mid);padding:3px 0;}
+.alert-box .alert-row strong{color:var(--text);}
+.alert-longest{background:rgba(232,200,64,.08);border:1px solid rgba(232,200,64,.3);border-left:3px solid var(--warn);}
+.alert-longest .alert-title{color:var(--warn);}
+
+.notice{background:rgba(91,155,213,.07);border:1px solid rgba(91,155,213,.25);border-left:3px solid var(--info);padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mid);margin-bottom:12px;}
+.notice strong{color:var(--info);}
+
+/* MISC */
+.msg{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:4px 0;}
+.msg.ok{color:var(--good);}
+.msg.err{color:#e06060;}
+.empty-state{padding:24px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:.08em;}
+.dash-header{margin-bottom:22px;}
+.warn-box{margin-top:8px;padding:8px 10px;background:rgba(232,200,64,.07);border:1px solid rgba(232,200,64,.2);font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}
+.placeholder-note{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--info);padding:6px 10px;background:rgba(91,155,213,.06);border:1px solid rgba(91,155,213,.2);margin-bottom:12px;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">ISU BENGALS // RECORD TRACKER</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('dashboard')">Dashboard</div>
+    <div class="nav-tab" onclick="showPage('gamelog')">Log Game</div>
+    <div class="nav-tab" onclick="showPage('records')">Record Book</div>
+    <div class="nav-tab" onclick="showPage('data')">Data</div>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="inner">
+    <div class="dash-header">
+      <div class="page-title">SEASON TRACKER</div>
+      <div class="page-sub" id="season-label">IDAHO STATE BENGALS FOOTBALL</div>
+    </div>
+    <div class="track-tabs">
+      <div class="track-tab active" onclick="setDashTrack('season',this)">Single Season <span class="track-badge">SS</span></div>
+      <div class="track-tab" onclick="setDashTrack('career',this)">Career <span class="track-badge">CAR</span></div>
+      <div class="track-tab" onclick="setDashTrack('game',this)">Single Game <span class="track-badge">SG</span></div>
+    </div>
+    <div id="dash-alerts"></div>
+    <div class="group-tabs" id="dash-group-tabs"></div>
+    <div id="dash-content"></div>
+  </div>
+</div>
+
+<!-- GAME LOG -->
+<div class="page" id="page-gamelog">
+  <div class="inner-md">
+    <div class="dash-header">
+      <div class="page-title">LOG A GAME</div>
+      <div class="page-sub">UPLOAD STATCREW XML — ALL STATS AUTO-PARSED</div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Game Info</span></div>
+      <div class="panel-body">
+        <div class="form-row">
+          <div class="form-field"><label>Date</label><input type="date" id="game-date"></div>
+          <div class="form-field"><label>Opponent</label><input type="text" id="game-opp" placeholder="e.g. Montana"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-field"><label>Location</label>
+            <select id="game-loc"><option value="home">Home</option><option value="away">Away</option><option value="neutral">Neutral</option></select>
+          </div>
+          <div class="form-field"><label>Result (optional)</label><input type="text" id="game-result" placeholder="e.g. L 20-34"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">StatCrew XML Upload</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);">RECOMMENDED — PARSES ALL STATS AUTOMATICALLY</span>
+      </div>
+      <div class="panel-body">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:14px;">
+          Upload the StatCrew XML gamebook file. Parses: <span style="color:var(--orange)">RUSHING · PASSING · RECEIVING · PUNTING · KO RETURNS · PUNT RETURNS · FG · XP · DEFENSE</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="document.getElementById('xml-upload').click()">UPLOAD XML FILE</button>
+          <input type="file" id="xml-upload" accept=".xml,.XML" style="display:none" onchange="parseXMLFile(event)">
+          <span id="xml-filename" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);">No file selected</span>
+          <button class="btn btn-secondary btn-sm" onclick="clearFullGame()">CLEAR</button>
+        </div>
+        <div id="xml-parse-msg" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div id="parse-results" style="display:none;">
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Review Parsed Stats</span><span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);">EDIT ANY VALUES BEFORE COMMITTING</span></div>
+        <div class="panel-body" id="parse-sections-container"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="commitGame()">COMMIT GAME TO LOG</button>
+        <span id="gamelog-msg" class="msg"></span>
+      </div>
+    </div>
+    <div id="game-alerts" style="margin-top:20px;"></div>
+    <div class="panel" style="margin-top:24px;">
+      <div class="panel-header"><span class="panel-title">Game History</span><span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);" id="game-count"></span></div>
+      <div id="game-history-list"><div class="empty-state">No games logged yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- RECORD BOOK -->
+<div class="page" id="page-records">
+  <div class="inner">
+    <div class="dash-header">
+      <div class="page-title">RECORD BOOK</div>
+      <div class="page-sub">SINGLE-SEASON · CAREER · SINGLE GAME</div>
+    </div>
+    <div class="track-tabs">
+      <div class="track-tab active" onclick="setRecordTrack('season',this)">Single Season <span class="track-badge">SS</span></div>
+      <div class="track-tab" onclick="setRecordTrack('career',this)">Career <span class="track-badge">CAR</span></div>
+      <div class="track-tab" onclick="setRecordTrack('game',this)">Single Game <span class="track-badge">SG</span></div>
+    </div>
+    <div class="group-tabs" id="records-group-tabs"></div>
+    <div id="records-content"></div>
+  </div>
+</div>
+
+<!-- DATA -->
+<div class="page" id="page-data">
+  <div class="inner-md">
+    <div class="dash-header"><div class="page-title">DATA MANAGEMENT</div><div class="page-sub">ACTIVE PLAYERS · EXPORT · IMPORT</div></div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Active Players (Current Season)</span></div>
+      <div class="panel-body">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:10px;">Players marked active are highlighted throughout the app. Add your 2026 roster here before logging games.</div>
+        <div id="active-players-list"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <input type="text" id="new-player-name" placeholder="Single player name" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:7px 10px;font-family:'IBM Plex Mono',monospace;font-size:12px;outline:none;flex:1;">
+          <button class="btn btn-primary btn-sm" onclick="addActivePlayer()">ADD</button>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;">Bulk Roster Paste</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:8px;">Paste a roster — one name per line. First Last or Last, First both work.</div>
+          <textarea id="bulk-roster-paste" placeholder="Jordan Cooke&#10;Dason Brooks&#10;Tsion Nunnally&#10;..." style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;resize:vertical;min-height:100px;transition:border-color .2s;" onfocus="this.style.borderColor='rgb(244,121,32)'" onblur="this.style.borderColor=''"></textarea>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="bulkAddPlayers()">ADD ROSTER</button>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('bulk-roster-paste').value=''">CLEAR</button>
+          </div>
+        </div>
+        <span id="player-msg" class="msg"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Season Management</span></div>
+      <div class="panel-body">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:12px;">
+          Export your data before starting a new season. Import to restore a previous season.
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="exportData()">EXPORT JSON</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">IMPORT JSON</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="newSeason()">START NEW SEASON</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAllData()">RESET ALL DATA</button>
+        </div>
+        <span id="io-msg" class="msg"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Career Baselines (Pre-2026)</span></div>
+      <div class="panel-body">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:12px;">
+          Paste the <strong style="color:var(--text)">ISU Individual Career Summaries</strong> document from StatCrew. The app auto-extracts each player's career totals as their 2026 baseline.
+        </div>
+        <textarea id="career-baseline-paste" placeholder="Paste the full ISU Individual Career Summaries document here..." style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;resize:vertical;min-height:140px;transition:border-color .2s;" onfocus="this.style.borderColor='rgb(244,121,32)'" onblur="this.style.borderColor=''"></textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="autoParseCareerSummaries()">PARSE CAREER SUMMARIES</button>
+          <button class="btn btn-danger btn-sm" onclick="clearCareerBaselines()">CLEAR ALL</button>
+        </div>
+        <span id="baseline-msg" class="msg"></span>
+        <div id="baseline-display" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Season Totals</span></div>
+      <div class="panel-body" id="season-totals-display"><div class="empty-state">No games logged.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── RECORD BOOK DATA ─────────────────────────────────────────────────────────
+// val = primary comparison value. display = optional display override (e.g. "18-26")
+// opp/date = for single-game records
+
+const RB = {
+  // ── PASSING ──
+  passing_att:{label:'Passing Attempts',group:'Passing',col:'ATT',
+    season:[
+      {n:'Justin Arias',y:'2014',v:522},{n:'Mark Hetherington',y:'2004',v:504},
+      {n:'Paul Peterson',y:'1983',v:489},{n:'Paul Peterson',y:'1982',v:444},
+      {n:'Vern Harris',y:'1984',v:441},{n:'Kobe Tracy',y:'2024',v:433},
+      {n:'Mike Machurek',y:'1981',v:426},{n:'Gino Mariani',y:'1986',v:415},
+      {n:'Kevin McCarthy',y:'1999',v:414},{n:'Russel Hill',y:'2008',v:408},
+      {n:'Jordan Cooke',y:'2025',v:407},{n:'Jordan Cooke',y:'2026',v:397},{n:'Shane Griggs',y:'2000',v:396},
+    ],
+    career:[
+      {n:'Jason Whitmer',y:'1987-90',v:1349},{n:'Tanner Gueller',y:'2015-18',v:1241},
+      {n:'Jordan Cooke',y:'2023-26',v:1179},{n:'Russel Hill',y:'2007-10',v:1171},{n:'Paul Peterson',y:'1982-83',v:933},
+      {n:'Mark Hetherington',y:'2003-04',v:842},{n:'Mike Machurek',y:'1980-81',v:816},
+      {n:'Doug Baughman',y:'2001-02',v:748},
+      {n:'Shane Griggs',y:'1996,99-00',v:711},{n:'Vern Harris',y:'1984-85',v:703},
+      {n:'Robb Wetta',y:'1994-95',v:677},{n:'Kevin McCarthy',y:'1997-00',v:674},
+    ],
+    game:[
+      {n:'Paul Peterson',y:'10-1-83',v:74,opp:'at Nevada'},
+      {n:'Kevin Yost',y:'9-29-12',v:73,opp:'vs Sac State'},
+      {n:'Kevin McCarthy',y:'10-23-99',v:68,opp:'at SUU'},
+      {n:'Vern Harris',y:'10-12-85',v:67,opp:'at Montana'},
+      {n:'Paul Peterson',y:'10-22-83',v:66,opp:'at Cal Poly'},
+      {n:'Russel Hill',y:'9-6-08',v:65,opp:'at Idaho'},
+      {n:'Mike Machurek',y:'9-20-80',v:63,opp:'at Weber St.'},
+      {n:'Mark Hetherington',y:'9-4-04',v:62,opp:'at San Diego St.'},
+      {n:'Mark Hetherington',y:'9-18-04',v:60,opp:'at N. Colo.'},
+      {n:'Paul Peterson',y:'9-24-83',v:60,opp:'Idaho'},
+    ]
+  },
+  passing_cmp:{label:'Passing Completions',group:'Passing',col:'CMP',
+    season:[
+      {n:'Kevin Yost',y:'2012',v:349},{n:'Justin Arias',y:'2014',v:318},
+      {n:'Mark Hetherington',y:'2004',v:270},{n:'Kobe Tracy',y:'2024',v:263},
+      {n:'Mike Machurek',y:'1981',v:253},{n:'Russel Hill',y:'2008',v:252},
+      {n:'Paul Peterson',y:'1983',v:244},{n:'Vern Harris',y:'1984',v:239},
+      {n:'Jordan Cooke',y:'2025',v:239},{n:'Doug Baughman',y:'2002',v:236},
+      {n:'Jordan Cooke',y:'2026',v:234},{n:'Paul Peterson',y:'1982',v:228},{n:'Kevin McCarthy',y:'1999',v:227},
+      {n:'Rob Wetta',y:'1994',v:208},{n:'Doug Baughman',y:'2001',v:207},
+      {n:'Shane Griggs',y:'2000',v:207},{n:'Gino Mariani',y:'1986',v:207},
+    ],
+    career:[
+      {n:'Jason Whitmer',y:'1987-90',v:721},{n:'Tanner Gueller',y:'2015-18',v:708},
+      {n:'Jordan Cooke',y:'2023-26',v:691},{n:'Russel Hill',y:'2007-10',v:663},{n:'Paul Peterson',y:'1982-83',v:472},
+      {n:'Mark Hetherington',y:'2003-04',v:468},
+      {n:'Mike Machurek',y:'1980-81',v:449},{n:'Doug Baughman',y:'2001-02',v:443},
+      {n:'Robb Wetta',y:'1994-95',v:386},{n:'Vern Harris',y:'1984-85',v:378},
+      {n:'Shane Griggs',y:'1996,99-00',v:352},{n:'Kevin McCarthy',y:'1997-00',v:351},
+    ],
+    game:[
+      {n:'Kevin Yost',y:'9-17-11',v:47,opp:'vs N. Colorado'},
+      {n:'Kevin Yost',y:'9-29-12',v:44,opp:'at Sac State'},
+      {n:'Justin Arias',y:'11-2-13',v:44,opp:'vs EWU'},
+      {n:'Kevin Yost',y:'9-1-12',v:41,opp:'at Air Force'},
+      {n:'Kevin Yost',y:'9-8-12',v:40,opp:'vs Black Hills State'},
+      {n:'Justin Arias',y:'10-5-13',v:40,opp:'vs North Dakota'},
+      {n:'Jason Whitmer',y:'11-4-89',v:38,opp:'vs Idaho'},
+      {n:'Kevin Yost',y:'11-10-12',v:37,opp:'at Cal Poly'},
+      {n:'Kevin McCarthy',y:'10-23-99',v:37,opp:'at SUU'},
+      {n:'Kobe Tracy',y:'11-16-24',v:37,opp:'at EWU'},
+    ]
+  },
+  passing_yds:{label:'Passing Yards',group:'Passing',col:'YDS',
+    season:[
+      {n:'Justin Arias',y:'2014',v:4076},{n:'Kevin Yost',y:'2012',v:3690},
+      {n:'Mike Machurek',y:'1981',v:3674},{n:'Vern Harris',y:'1984',v:3468},
+      {n:'Mark Hetherington',y:'2004',v:3192},{n:'Tanner Gueller',y:'2014',v:3101},
+      {n:'Kobe Tracy',y:'2024',v:3077},{n:'Jordan Cooke',y:'2025',v:3050},{n:'Paul Peterson',y:'1983',v:3041},
+      {n:'Kevin McCarthy',y:'1999',v:3033},
+      {n:'Doug Baughman',y:'2002',v:2936},{n:'Jordan Cooke',y:'2026',v:2873},{n:'Shane Griggs',y:'2000',v:2861},
+      {n:'Doug Baughman',y:'2001',v:2638},
+    ],
+    career:[
+      {n:'Jason Whitmer',y:'1987-90',v:9081},{n:'Tanner Gueller',y:'2015-18',v:9061},
+      {n:'Jordan Cooke',y:'2023-26',v:8447},{n:'Justin Arias',y:'2011,13-14',v:7971},{n:'Russel Hill',y:'2007-10',v:7529},
+      {n:'Kevin Yost',y:'2011-12',v:6663},{n:'Mark Hetherington',y:'2003-04',v:5718},
+      {n:'Paul Peterson',y:'1982-83',v:5664},{n:'Doug Baughman',y:'2001-02',v:5574},
+      {n:'Vern Harris',y:'1984-85',v:5503},
+      {n:'Mike Machurek',y:'1980-81',v:5149},{n:'Shane Griggs',y:'1996,99-00',v:5023},
+    ],
+    game:[
+      {n:'Vern Harris',y:'10-12-85',v:589,opp:'at Montana'},
+      {n:'Kevin McCarthy',y:'10-23-99',v:533,opp:'at SUU'},
+      {n:'Kevin Yost',y:'9-29-12',v:529,opp:'vs Sac State'},
+      {n:'Tanner Gueller',y:'10-6-18',v:492,opp:'vs Idaho'},
+      {n:'Kevin McCarthy',y:'10-16-99',v:477,opp:'at EWU'},
+      {n:'Jason Whitmer',y:'11-21-87',v:469,opp:'Weber State'},
+      {n:'Mark Hetherington',y:'11-22-03',v:453,opp:'SUU'},
+      {n:'Mike Machurek',y:'11-14-81',v:426,opp:'Utah State'},
+      {n:'Kobe Tracy',y:'10-5-24',v:425,opp:'at Cal Poly'},
+      {n:'Jordan Cooke',y:'10-4-25',v:421,opp:'vs Montana'},
+    ]
+  },
+  passing_td:{label:'Touchdown Passes',group:'Passing',col:'TD',
+    season:[
+      {n:'Justin Arias',y:'2014',v:38},{n:'Mike Machurek',y:'1981',v:29},
+      {n:'Tanner Gueller',y:'2018',v:27},{n:'Kobe Tracy',y:'2024',v:24},
+      {n:'Mark Hetherington',y:'2003',v:23},{n:'Kevin McCarthy',y:'1999',v:23},
+      {n:'Doug Baughman',y:'2002',v:21},{n:'Jordan Cooke',y:'2026',v:21},{n:'Doug Baughman',y:'2001',v:20},
+      {n:'Jason Whitmer',y:'1987',v:20},{n:'Mark Hetherington',y:'2004',v:19},
+      {n:'Gino Mariani',y:'1986',v:19},{n:'Paul Peterson',y:'1983',v:19},
+      {n:'Shane Griggs',y:'2000',v:18},
+    ],
+    career:[
+      {n:'Tanner Gueller',y:'2015-18',v:74},{n:'Justin Arias',y:'2011,13-14',v:64},
+      {n:'Jason Whitmer',y:'1987-90',v:55},{n:'Jordan Cooke',y:'2023-26',v:49},{n:'Mike Machurek',y:'1980-81',v:45},
+      {n:'Mark Hetherington',y:'2003-04',v:42},{n:'Doug Baughman',y:'2001-02',v:41},
+      {n:'Shane Griggs',y:'1996,99-00',v:40},{n:'Kevin Yost',y:'2011-12',v:39},
+      {n:'Russel Hill',y:'2007-10',v:36},{n:'Vern Harris',y:'1984-85',v:32},
+      {n:'Paul Peterson',y:'1982-83',v:32},
+    ],
+    game:[
+      {n:'Tanner Gueller',y:'10-6-18',v:8,opp:'vs Idaho'},
+      {n:'Jerry Dunne',y:'9-20-69',v:6,opp:'Parsons'},
+      {n:'Matt Struck',y:'10-12-19',v:5,opp:'North Dakota'},
+      {n:'Mark Hetherington',y:'10-4-03',v:5,opp:'EWU'},
+      {n:'Doug Baughman',y:'9-8-01',v:5,opp:'Mont. Tech'},
+      {n:'Kevin McCarthy',y:'10-23-99',v:5,opp:'at SUU'},
+      {n:'Jason Whitmer',y:'10-1-88',v:5,opp:'at Mont. St.'},
+      {n:'Vern Harris',y:'10-19-85',v:5,opp:'Mont. St.'},
+      {n:'Mike Machurek',y:'11-14-81',v:5,opp:'Utah St.'},
+    ]
+  },
+  // ── RUSHING ──
+  rushing_att:{label:'Rushing Attempts',group:'Rushing',col:'CAR',
+    season:[
+      {n:'Xavier Finney',y:'2014',v:259},{n:'Merril Hoge',y:'1984',v:213},
+      {n:'Alfredo Anderson',y:'1995',v:208},{n:'Josh Barnett',y:'2007',v:203},
+      {n:'Josh Barnett',y:'2006',v:200},{n:'Nick Whitworth',y:'2000',v:199},
+      {n:'Merril Hoge',y:'1985',v:198},{n:'James Madison',y:'2018',v:194},
+      {n:'Nick Whitworth',y:'1999',v:190},{n:'Isaac Mitchell',y:'2002',v:182},
+      {n:'Boyd Hall',y:'1959',v:164},{n:'Alfredo Anderson',y:'1993',v:161},
+    ],
+    career:[
+      {n:'Xavier Finney',y:'2012-15',v:736},{n:'Josh Barnett',y:'2004-07',v:677},
+      {n:'Merril Hoge',y:'1983-86',v:591},{n:'Alfredo Anderson',y:'1993-96',v:569},
+      {n:'Isaac Mitchell',y:'2000-03',v:521},{n:'Ty Flanagan',y:'2016-19',v:470},
+      {n:'Nick Whitworth',y:'1997-00',v:463},{n:'James Madison',y:'2015-18',v:424},
+      {n:'Kennedy Nkeyasen',y:'1994-98',v:405},{n:'Mike Davis',y:'1970-72',v:390},
+    ],
+    game:[
+      {n:'Craig Joseph',y:'11-9-96',v:41,opp:'CSU Northridge'},
+      {n:'Alfredo Anderson',y:'10-8-94',v:41,opp:'at Mont. St.'},
+      {n:'Xavier Finney',y:'10-12-13',v:37,opp:'vs N. Colorado'},
+      {n:'Mike Jones',y:'10-13-01',v:36,opp:'Portland State'},
+      {n:'Mike Jones',y:'10-20-01',v:34,opp:'at Utah St.'},
+      {n:'Eddie McGill',y:'11-12-77',v:33,opp:'Weber State'},
+      {n:'Eddie McGill',y:'10-29-77',v:33,opp:'at Fresno St.'},
+      {n:'Boyd Hall',y:'10-24-59',v:33,opp:'College of Idaho'},
+      {n:'Mike Jones',y:'10-27-01',v:32,opp:'at Weber State'},
+      {n:'Ed Coleman',y:'11-16-96',v:32,opp:'at Portland St.'},
+    ]
+  },
+  rushing_yds:{label:'Rushing Yards',group:'Rushing',col:'YDS',
+    season:[
+      {n:'Xavier Finney',y:'2014',v:1495},{n:'Alfredo Anderson',y:'1995',v:1192},
+      {n:'Alfredo Anderson',y:'1993',v:1159},{n:'Josh Barnett',y:'2006',v:1117},
+      {n:'Nick Whitworth',y:'1999',v:1106},{n:'Merril Hoge',y:'1985',v:1041},
+      {n:'Josh Barnett',y:'2007',v:1022},{n:'James Madison',y:'2018',v:1020},
+      {n:'Dason Brooks',y:'2025',v:1007},{n:'Isaac Mitchell',y:'2002',v:968},
+      {n:'Nick Whitworth',y:'2000',v:933},{n:'Merril Hoge',y:'1984',v:900},
+    ],
+    career:[
+      {n:'Xavier Finney',y:'2012-15',v:3542},{n:'Josh Barnett',y:'2004-07',v:3408},
+      {n:'Alfredo Anderson',y:'1993-96',v:3379},{n:'Merril Hoge',y:'1983-86',v:2713},
+      {n:'Isaac Mitchell',y:'2000-03',v:2536},{n:'Ty Flanagan',y:'2016-19',v:2494},
+      {n:'Nick Whitworth',y:'1997-00',v:2353},{n:'James Madison',y:'2015-18',v:2104},
+      {n:'Kennedy Nkeyasen',y:'1994-98',v:1665},{n:'Craig Joseph',y:'1994-96,98',v:1570},
+    ],
+    game:[
+      {n:'Nick Whitworth',y:'9-11-99',v:273,opp:'Fort Lewis'},
+      {n:'Daniel McSurdy',y:'11-22-14',v:272,opp:'vs Weber State'},
+      {n:'Alfredo Anderson',y:'10-8-94',v:271,opp:'at Mont. State'},
+      {n:'James Madison',y:'9-23-17',v:253,opp:'at N. Colorado'},
+      {n:'Xavier Finney',y:'10-25-14',v:236,opp:'at N. Colorado'},
+      {n:'Edward Coleman',y:'11-16-96',v:232,opp:'at Portland St.'},
+      {n:'Nick Whitworth',y:'9-4-99',v:221,opp:'E. Oregon'},
+      {n:'Dason Brooks',y:'11-1-25',v:219,opp:'at #6 UC Davis'},
+      {n:'Eddie McGill',y:'10-15-79',v:213,opp:'at Montana'},
+      {n:'John Peoples',y:'10-5-91',v:210,opp:'NAU'},
+    ]
+  },
+  rushing_td:{label:'Rushing Touchdowns',group:'Rushing',col:'TD',
+    season:[
+      {n:'Ken Cornist',y:'2005',v:14},{n:'Xavier Finney',y:'2014',v:14},
+      {n:'Billy Shaw',y:'1964',v:13},{n:'Isaac Mitchell',y:'2002',v:12},
+      {n:'Boyd Hall',y:'1959',v:12},{n:'Alfredo Anderson',y:'1995',v:11},
+      {n:'Merril Hoge',y:'1984',v:11},{n:'James Madison',y:'2014',v:11},
+      {n:'Dason Brooks',y:'2025',v:10},{n:'Merril Hoge',y:'1985',v:10},
+      {n:'Boyd Hall',y:'1960',v:10},{n:'Bus Connor',y:'1952',v:10},
+      {n:'Bus Connor',y:'1953',v:10},
+    ],
+    career:[
+      {n:'Isaac Mitchell',y:'2000-03',v:34},{n:'Merril Hoge',y:'1983-86',v:31},
+      {n:'Xavier Finney',y:'2012-15',v:26},{n:'Ty Flanagan',y:'2016-19',v:24},
+      {n:'Alfredo Anderson',y:'1993-96',v:24},{n:'Bus Connor',y:'1951-53',v:24},
+      {n:'Ken Cornist',y:'2004-08',v:22},{n:'Boyd Hall',y:'1959-60',v:22},
+      {n:'Billy Shaw',y:'1963-64',v:17},{n:'James Madison',y:'2014-18',v:17},
+    ],
+    game:[
+      {n:'Ty Flanagan',y:'10-21-17',v:4,opp:'vs Portland State'},
+      {n:'Isaac Mitchell',y:'11-24-01',v:4,opp:'EWU'},
+      {n:'Jerry Dunne',y:'9-26-69',v:4,opp:'at Idaho'},
+      {n:'James Madison',y:'8-31-18',v:3,opp:'vs Western State'},
+      {n:'Xavier Finney',y:'9-27-14',v:3,opp:'Sacramento State'},
+      {n:'Daniel McSurdy',y:'10-25-14',v:3,opp:'at N. Colorado'},
+      {n:'Hunter Hays',y:'10-12-24',v:3,opp:'vs Portland State'},
+    ]
+  },
+  // ── RECEIVING ──
+  receptions:{label:'Receptions',group:'Receiving',col:'REC',
+    season:[
+      {n:'Rodrick Rumble',y:'2011',v:112},{n:'Chedon James',y:'2023',v:102},
+      {n:'Ed Bell',y:'1969',v:96},{n:'Eddie Thompson',y:'2007',v:83},
+      {n:'Madison Mangum',y:'2014',v:83},{n:'Dwain Wilson',y:'1981',v:78},
+      {n:'Jeff Weimer',y:'2024',v:75},{n:'Chedon James',y:'2026',v:74},{n:'Eddie Thompson',y:'2008',v:70},
+      {n:"Sale' Key",y:'2004',v:67},{n:'Merril Hoge',y:'1985',v:67},
+      {n:'Ed Bell',y:'1968',v:67},{n:'Christian Fredericksen',y:'2024',v:67},
+      {n:'Tom Hoffman',y:'1971',v:65},{n:'Julian Mason',y:'2026',v:64},{n:'Tsion Nunnally',y:'2025',v:63},
+      {n:'Shawn Beals',y:'1987',v:62},{n:'Mitch Gueller',y:'2018',v:62},
+      {n:'Rommie Wheeler',y:'1994',v:60},
+    ],
+    career:[
+      {n:'Rodrick Rumble',y:'2009-12',v:223},{n:'Eddie Thompson',y:'2005-08',v:219},
+      {n:'Chedon James',y:'2022-23,26',v:204},{n:'KW Williams',y:'2013-16',v:188},{n:"Sale' Key",y:'2001-04',v:187},
+      {n:'Merril Hoge',y:'1983-86',v:182},{n:'Mitch Gueller',y:'2016-19',v:178},
+      {n:'Ed Bell',y:'1967-69',v:172},{n:'Michael Dean',y:'2016-19',v:170},
+      {n:'Christian Fredericksen',y:'2020-24',v:164},{n:'Madison Mangum',y:'2013-15',v:160},
+      {n:'Shedrack Okoebor',y:'2002-05',v:157},
+    ],
+    game:[
+      {n:'Eddie Thompson',y:'9-6-08',v:17,opp:'at Idaho'},
+      {n:'Ed Bell',y:'10-16-69',v:15,opp:'Montana'},
+      {n:'Ed Bell',y:'11-2-68',v:14,opp:'at Boise State'},
+      {n:'Jeff Weimer',y:'11-16-24',v:14,opp:'at EWU'},
+      {n:'Ed Bell',y:'11-9-68',v:13,opp:'at South Dakota State'},
+      {n:'Eddie Thompson',y:'9-15-07',v:12,opp:'at Oregon State'},
+      {n:'Ed Bell',y:'11-1-69',v:12,opp:'at Portland State'},
+      {n:'Eddie Thompson',y:'11-3-07',v:11,opp:'at Weber State'},
+      {n:'Isaiah Burel',y:'11-1-08',v:11,opp:'at Cal Poly'},
+      {n:'Chedon James',y:'10-3-26',v:11,opp:'vs NAU'},
+    ]
+  },
+  rec_yds:{label:'Receiving Yards',group:'Receiving',col:'YDS',
+    season:[
+      {n:'Ed Bell',y:'1969',v:1522},{n:'Rodrick Rumble',y:'2011',v:1348},
+      {n:'Mitch Gueller',y:'2018',v:1259},{n:'Madison Mangum',y:'2014',v:1234},
+      {n:'Ed Bell',y:'1968',v:1086},{n:'Tom Hoffman',y:'1971',v:1072},
+      {n:'Chedon James',y:'2023',v:1045},{n:'Shawn Beals',y:'1987',v:1022},
+      {n:'Jeff Weimer',y:'2024',v:1016},{n:'Charles Ewing',y:'1981',v:945},
+      {n:"Sale' Key",y:'2004',v:943},{n:'Christian Fredericksen',y:'2024',v:936},
+      {n:'KW Williams',y:'2014',v:922},{n:'Michael Shulikov',y:'2025',v:919},
+    ],
+    career:[
+      {n:'Mitch Gueller',y:'2016-19',v:3249},{n:'Rodrick Rumble',y:'2009-12',v:2863},
+      {n:'Ed Bell',y:'1967-69',v:2676},{n:"Sale' Key",y:'2001-04',v:2635},
+      {n:'Michael Dean',y:'2016-19',v:2567},{n:'Eddie Thompson',y:'2005-08',v:2400},
+      {n:'Akilah Lacey',y:'2003-06',v:2366},{n:'KW Williams',y:'2013-16',v:2365},
+      {n:'Christian Fredericksen',y:'2020-24',v:2312},{n:'Shawn Beals',y:'1984-87',v:2208},
+      {n:'Madison Mangum',y:'2013-15',v:2204},
+    ],
+    game:[
+      {n:'Ed Bell',y:'9-20-69',v:261,opp:'Parsons'},
+      {n:'Jeff Weimer',y:'10-5-24',v:236,opp:'at Cal Poly'},
+      {n:'Shawn Beals',y:'10-12-85',v:222,opp:'at Montana'},
+      {n:'Akilah Lacey',y:'9-23-06',v:216,opp:'Northern Arizona'},
+      {n:'Ed Bell',y:'11-2-68',v:205,opp:'at Boise State'},
+      {n:'Zedekiah Anahu-Ambrosio',y:'9-12-26',v:195,opp:'vs San Diego'},{n:'Tom Hofmann',y:'10-9-71',v:194,opp:'Eastern Michigan'},
+      {n:'Tom Hofmann',y:'10-16-71',v:178,opp:'at Montana'},
+      {n:'Akilah Lacey',y:'10-9-04',v:177,opp:'at Montana'},
+      {n:'Ed Bell',y:'9-14-68',v:175,opp:'Portland State'},
+      {n:'Eddie Thompson',y:'9-15-07',v:174,opp:'at Oregon State'},
+    ]
+  },
+  rec_td:{label:'Receiving Touchdowns',group:'Receiving',col:'TD',
+    season:[
+      {n:'Ed Bell',y:'1969',v:20},{n:'Justin Young',y:'1996',v:11},
+      {n:'KW Williams',y:'2016',v:11},{n:'Luke Austin',y:'2013',v:11},
+      {n:'Akliah Lacey',y:'2006',v:10},{n:'Chris Corp',y:'1981',v:10},
+      {n:'Ed Bell',y:'1968',v:10},{n:'Madison Mangum',y:'2014',v:10},
+      {n:'KW Williams',y:'2014',v:10},{n:"Sale' Key",y:'2004',v:9},
+      {n:'Brett Fowler',y:'2003',v:9},{n:'Shawn Beals',y:'1987',v:9},
+      {n:'Mitch Gueller',y:'2018',v:9},{n:'Charles Ewing',y:'1981',v:9},
+      {n:'Christian Fredericksen',y:'2024',v:9},{n:"Sale' Key",y:'2003',v:8},
+      {n:'Chedon James',y:'2023',v:8},
+    ],
+    career:[
+      {n:'Ed Bell',y:'1967-69',v:30},{n:'KW Williams',y:'2013-16',v:28},
+      {n:"Sale' Key",y:'2001-04',v:27},{n:'Michael Dean',y:'2016-19',v:26},
+      {n:'Akilah Lacey',y:'2003-06',v:25},{n:'Brett Fowler',y:'2000-03',v:25},
+      {n:'Mitch Gueller',y:'2016-19',v:24},{n:'Luke Austin',y:'2010-13',v:21},
+      {n:'Madison Mangum',y:'2013-15',v:19},{n:'Rodrick Rumble',y:'2009-12',v:18},
+      {n:'Tom Hoffmann',y:'1970-74',v:18},{n:'Christian Fredericksen',y:'2020-24',v:18},
+    ],
+    game:[
+      {n:'Ed Bell',y:'9-20-69',v:4,opp:'Parsons'},
+      {n:'Chris Corp',y:'11-14-81',v:4,opp:'Utah State'},
+      {n:'Michael Dean',y:'10-6-18',v:4,opp:'Idaho'},
+      {n:'Kelvin Krosch',y:'11-14-09',v:3,opp:'Portland State'},
+      {n:'Akilah Lacey',y:'10-7-06',v:3,opp:'at N. Colorado'},
+    ]
+  },
+  // ── SPECIAL TEAMS ──
+  fg_made:{label:'Field Goals Made',group:'Special Teams',col:'FGM',
+    season:[
+      {n:'Mason Lindberg',y:'2026',v:23,display:'23-35'},{n:'Darren Goodman',y:'1990',v:20,display:'20-28'},{n:'Jeremy Hershey',y:'2003',v:18,display:'18-26'},
+      {n:'Brendon Garcia',y:'2013',v:18,display:'18-24'},{n:'Trajan Sinatra',y:'2025',v:18,display:'18-22'},
+      {n:'Jaret Johnson',y:'2005',v:17,display:'17-19'},{n:'Perry Larson',y:'1983',v:17,display:'17-25'},
+      {n:'Gabe Panikowski',y:'2024',v:15,display:'15-15'},{n:'James Ferrell',y:'1996',v:15,display:'15-19'},
+      {n:'Perry Larson',y:'1984',v:15,display:'15-21'},{n:'Case deBruijn',y:'1981',v:15,display:'15-26'},
+    ],
+    career:[
+      {n:'Perry Larson',y:'1982-84',v:41,display:'41-61'},{n:'James Ferrell',y:'1994-97',v:37,display:'37-57'},
+      {n:'Jeremy Hershey',y:'2002-03',v:32,display:'32-52'},{n:'Pete Garces',y:'1998-99',v:27,display:'27-37'},
+      {n:'Darren Goodman',y:'1990-91',v:27,display:'27-41'},{n:'Jaret Johnson',y:'2004-05',v:23,display:'23-31'},
+      {n:'Steve Beller',y:'1971-74',v:23,display:'23-45'},{n:'Mason Lindberg',y:'2024-Pres.',v:23,display:'23-35'},{n:'Javier Garcia',y:'2000-01',v:22,display:'22-33'},
+      {n:'Rene Weitmann',y:'1985-86',v:21,display:'21-33'},{n:'Zak Johnson',y:'2014-17',v:21,display:'21-33'},
+      {n:'Matt Bombard',y:'1988-89',v:20,display:'20-31'},
+    ],
+    game:[
+      {n:'Jeremy Hershey',y:'9-13-03',v:5,display:'5-5',opp:'No. Colorado'},
+      {n:'James Ferrell',y:'10-23-97',v:5,display:'5-5',opp:'Southern Utah'},
+      {n:'Mason Lindberg',y:'9-5-26',v:5,display:'5-5',opp:'at Utah State'},{n:'Mason Lindberg',y:'10-10-26',v:5,display:'5-5',opp:'vs Cal Poly'},{n:'Gabe Panikowski',y:'10-19-24',v:4,display:'4-4',opp:'at NAU'},
+      {n:'Case deBruijn',y:'11-21-81',v:4,display:'4-5',opp:'Weber State'},
+      {n:'Mason Lindberg',y:'11-7-26',v:4,display:'4-5',opp:'vs Montana State'},
+    ]
+  },
+  kick_scoring:{label:'Kick Scoring',group:'Special Teams',col:'PTS',
+    season:[
+      {n:'Mason Lindberg',y:'2026',v:116,display:'116 (47-47 XP, 23-35 FG)'},{n:'Trajan Sinatra',y:'2025',v:97,display:'97 (43-44 XP, 18-22 FG)'},
+      {n:'Zak Johnson',y:'2014',v:94,display:'94 (52-55 XP, 14-19 FG)'},
+      {n:'Darren Goodman',y:'1990',v:85,display:'85 (25-25 XP, 20-28 FG)'},
+      {n:'Jeremy Hershey',y:'2003',v:92,display:'92 (38-40 XP, 18-26 FG)'},
+      {n:'Campbell Sheidow',y:'2018',v:82,display:'82 (46-49 XP, 12-18 FG)'},
+      {n:'Gabe Panikowski',y:'2024',v:89,display:'89 (44-47 XP, 15-15 FG)'},
+      {n:'Perry Larson',y:'1983',v:88,display:'88 (37-41 XP, 17-25 FG)'},
+      {n:'Pete Garces',y:'1999',v:73,display:'73 (34-36 XP, 13-19 FG)'},
+      {n:'Jaret Johnson',y:'2005',v:80,display:'80 (29-31 XP, 17-19 FG)'},
+      {n:'Javier Garcia',y:'2001',v:79,display:'79 (37-42 XP, 14-18 FG)'},
+      {n:'Case deBruijn',y:'1981',v:93,display:'93 (48-51 XP, 15-26 FG)'},
+      {n:'James Ferrell',y:'1996',v:76,display:'76 (31-34 XP, 15-19 FG)'},
+    ],
+    career:[], game:[]
+  },
+  xp_streak:{label:'Consecutive Extra Points',group:'Special Teams',col:'XP STREAK',
+    season:[],
+    career:[
+      {n:'Mason Lindberg',y:'2025-Present',v:50,display:'50 (active)'},
+    ],
+    game:[]
+  },
+  xp_made:{label:'Extra Points Made',group:'Special Teams',col:'XPM',
+    season:[
+      {n:'Case deBruijn',y:'1981',v:48,display:'48-51'},{n:'Mason Lindberg',y:'2026',v:47,display:'47-47'},{n:'Campbell Sheidow',y:'2018',v:46,display:'46-49'},
+      {n:'Trajan Sinatra',y:'2025',v:43,display:'43-44'},{n:'Jeremy Hershey',y:'2003',v:38,display:'38-40'},
+      {n:'Javier Garcia',y:'2000',v:39,display:'39-42'},{n:'James Ferrell',y:'1995',v:38,display:'38-39'},
+      {n:'Rene Weitmann',y:'1985',v:37,display:'37-38'},{n:'Perry Larson',y:'1983',v:37,display:'37-41'},
+      {n:'Javier Garcia',y:'2001',v:37,display:'37-42'},{n:'Pete Garces',y:'1999',v:34,display:'34-36'},
+      {n:'Andy Norrell',y:'1993',v:31,display:'31-32'},{n:'James Ferrell',y:'1996',v:31,display:'31-34'},
+      {n:'Brandon Jones',y:'2007',v:31,display:'31-34'},{n:'Jeremy Hershey',y:'2002',v:31,display:'31-37'},
+    ],
+    career:[
+      {n:'Zak Johnson',y:'2014-17',v:116,display:'116-123'},{n:'James Ferrell',y:'1994-97',v:102,display:'102-110'},
+      {n:'Brendon Garcia',y:'2010-13',v:89,display:'89-95'},{n:'Perry Larson',y:'1982-84',v:83,display:'83-89'},
+      {n:'Javier Garcia',y:'2000-01',v:76,display:'76-84'},{n:'Jeremy Hershey',y:'2002-03',v:69,display:'69-77'},
+      {n:'Steve Beller',y:'1971-74',v:64,display:'64-72'},{n:'Rene Weitmann',y:'1985-86',v:62,display:'62-65'},
+      {n:'Pete Garces',y:'1998-99',v:55,display:'55-59'},{n:'Louie Hurst',y:'1969-71',v:55,display:'55-69'},
+    ],
+    game:[
+      {n:'Mason Lindberg',y:'9-12-26',v:8,display:'8-8',opp:'vs San Diego'},{n:'Jaret Johnson',y:'9-18-04',v:7,display:'7-7',opp:'at N. Colorado'},
+      {n:'Jeremy Hershey',y:'8-30-03',v:7,display:'7-7',opp:'Montana-Western'},
+      {n:'Jeremy Hershey',y:'10-4-03',v:7,display:'7-7',opp:'Eastern Washington'},
+      {n:'Javier Garcia',y:'9-29-01',v:7,display:'7-7',opp:'MSU-Northern'},
+      {n:'Randy Nate',y:'9-5-92',v:7,display:'7-7',opp:'Mesa State'},
+      {n:'Steve Beller',y:'11-4-72',v:7,display:'7-7',opp:'Weber State'},
+    ]
+  },
+  punt_avg:{label:'Punting Average',group:'Special Teams',col:'AVG',
+    season:[
+      {n:'David Harrington',y:'2011',v:48.7,display:'48.7 (56-2727)'},{n:'Eddie Johnson',y:'2001',v:46.3,display:'46.3 (49-2270)'},
+      {n:'Gabe Russo',y:'2025',v:46.3,display:'46.3 (38-1761)'},{n:'Eddie Johnson',y:'2002',v:46.2,display:'46.2 (51-2357)'},
+      {n:'Kevin Ryan',y:'2021',v:45.7,display:'45.7 (58-2646)'},{n:'Thomas Washington',y:'1994',v:45.0,display:'45.0 (24-1079)'},
+      {n:'Jon Vanderwielen',y:'2009',v:44.7,display:'44.7 (74-3308)'},{n:'Case deBruijn',y:'1979',v:44.6,display:'44.6 (73-3261)'},
+      {n:'Tom Zaun',y:'1955',v:44.4,display:'44.4 (25-1109)'},{n:'Ross Bolger',y:'2024',v:44.4,display:'44.4 (45-2000)'},
+      {n:'David Harrington',y:'2010',v:44.3,display:'44.3 (69-3060)'},{n:'Case deBruijn',y:'1980',v:44.0,display:'44.0 (67-2945)'},
+    ],
+    career:[
+      {n:'Eddie Johnson',y:'2001-02',v:46.3,display:'46.3 (100-4627)'},{n:'David Harrington',y:'2010-11',v:44.3,display:'44.3 (69-3060)'},
+      {n:'Jon Vanderwielen',y:'2006-09',v:43.6,display:'43.6 (139-6062)'},{n:'Kyle McQuown',y:'2003-04',v:43.5,display:'43.5 (132-5745)'},
+      {n:'Case deBruijn',y:'1978-81',v:43.4,display:'43.4 (271-11760)'},{n:'Ross Bolger',y:'2023-24',v:42.8,display:'42.8 (92-3940)'},
+      {n:'Dan Zeidman',y:'2005-07',v:42.1,display:'42.1 (170-7159)'},{n:'Jeff Kaiser',y:'1982-84',v:41.7,display:'41.7 (161-6712)'},
+      {n:'Steve Beller',y:'1972-74',v:40.7,display:'40.7 (193-7855)'},{n:'Wally Buono',y:'1969-71',v:40.5,display:'40.5 (207-8393)'},
+    ],
+    game:[]
+  },
+  ko_ret_avg:{label:'Kickoff Return Avg',group:'Special Teams',col:'AVG',
+    season:[
+      {n:'Carlis Harris',y:'1969',v:33.0,display:'33.0 (22-726, 2TD)'},{n:'Carlis Harris',y:'1968',v:31.0,display:'31.0 (14-434)'},
+      {n:'Robert Johnson',y:'1992',v:29.7,display:'29.7 (14-416)'},{n:'Carlis Harris',y:'1970',v:28.8,display:'28.8 (12-346, 1TD)'},
+      {n:'Justice Jackson',y:'2024',v:28.1,display:'28.1 (7-197, 1TD)'},{n:'JD Ponciano',y:'2007',v:27.9,display:'27.9 (20-558, 2TD)'},
+      {n:'Frank Selto',y:'1987',v:27.5,display:'27.5 (26-716, 2TD)'},{n:'Adam Johnson',y:'1993',v:25.8,display:'25.8 (17-439)'},
+      {n:'DeRonn Finley',y:'1998',v:25.7,display:'25.7 (22-565, 1TD)'},{n:'Kenyon Blue',y:'2008',v:25.5,display:'25.5 (18-459)'},
+    ],
+    career:[
+      {n:'Carlis Harris',y:'1968-70',v:31.4,display:'31.4 (48-1506, 3TD)'},{n:'Frank Selto',y:'1986-87',v:26.8,display:'26.8 (30-803, 2TD)'},
+      {n:'Tavoy Moore',y:'2010',v:24.1,display:'24.1 (45-1086, 2TD)'},{n:'DeRonn Finley',y:'1998,00',v:23.5,display:'23.5 (44-1033, 1TD)'},
+      {n:'George Kelley',y:'1987-90',v:23.4,display:'23.4 (24-561)'},{n:"Rene' Garnett",y:'1971-74',v:22.3,display:'22.3 (51-1140)'},
+      {n:'Emery Beckles',y:'2002-03',v:22.1,display:'22.1 (37-817)'},{n:'JD Ponciano',y:'2007-09',v:22.1,display:'22.1 (104-2295, 2TD)'},
+      {n:'Al Smith',y:'1990-91',v:22.0,display:'22.0 (22-549)'},{n:"Monte' Walzer",y:'1997-99',v:21.9,display:'21.9 (52-1141, 1TD)'},
+    ],
+    game:[]
+  },
+  ko_ret_yds:{label:'Kickoff Return Yards',group:'Special Teams',col:'YDS',
+    season:[
+      {n:'Tavoy Moore',y:'2010',v:1086},{n:'JD Ponciano',y:'2008',v:996},
+      {n:'JD Ponciano',y:'2009',v:741},{n:'Carlis Harris',y:'1969',v:726},
+      {n:'Frank Selto',y:'1987',v:716},{n:"Rene' Garnett",y:'1973',v:656},
+      {n:'Merril Hoge',y:'1986',v:641},{n:"Monte' Walzer",y:'1997',v:614},
+      {n:'Tony Roland',y:'1988',v:611},{n:'DeRonn Finley',y:'1998',v:565},
+    ],
+    career:[
+      {n:'JD Ponciano',y:'2007-09',v:2295},{n:'Kenyon Blue',y:'2004-05,07-08',v:1915},
+      {n:'Carlis Harris',y:'1968-70',v:1506},{n:"Monte' Walzer",y:'1997-99',v:1141},
+      {n:"Rene' Garnett",y:'1971-74',v:1140},{n:'Nick Whitworth',y:'1997-00',v:1079},
+      {n:'DeRonn Finley',y:'1998,00',v:1033},{n:'Butch Caston',y:'1985-87',v:1030},
+      {n:'Merril Hoge',y:'1983-86',v:1005},{n:'Rob Vera',y:'1988-91',v:918},
+    ],
+    game:[]
+  },
+  pr_avg:{label:'Punt Return Avg',group:'Special Teams',col:'AVG',
+    season:[
+      {n:'Carlis Harris',y:'1970',v:22.8,display:'22.8 (11-251, 2TD)'},{n:'Louie Hurst',y:'1970',v:21.0,display:'21.0 (9-189)'},
+      {n:'Tavoy Moore',y:'2010',v:18.3,display:'18.3 (15-275, 2TD)'},{n:'Emery Beckles',y:'2003',v:16.4,display:'16.4 (23-377, 1TD)'},
+      {n:'DeRonn Finley',y:'2000',v:15.2,display:'15.2 (33-502, 3TD)'},{n:'Ed Bell',y:'1968',v:14.9,display:'14.9 (9-134)'},
+      {n:'Phil Price',y:'1971',v:14.7,display:'14.7 (21-306)'},{n:'Billy Satterfield',y:'1967',v:14.6,display:'14.6 (13-190, 1TD)'},
+      {n:'Emery Beckles',y:'2002',v:14.2,display:'14.2 (37-526, 1TD)'},{n:'Trevor Bell',y:'1997',v:13.9,display:'13.9 (17-236, 1TD)'},
+    ],
+    career:[
+      {n:'Tavoy Moore',y:'2010-11',v:18.3,display:'18.3 (15-275, 2TD)'},{n:'Carlis Harris',y:'1968-70',v:16.3,display:'16.3 (19-310, 2TD)'},
+      {n:'Emery Beckles',y:'2002-03',v:15.1,display:'15.1 (60-903, 2TD)'},{n:'Phil Price',y:'1970-71',v:14.6,display:'14.6 (22-322)'},
+      {n:'DeRonn Finley',y:'1998,00',v:13.6,display:'13.6 (47-639, 3TD)'},{n:'Billy Satterfield',y:'1967-68',v:13.0,display:'13.0 (24-311, 1TD)'},
+      {n:'Eric Alden',y:'1992-93',v:12.4,display:'12.4 (31-383)'},{n:'Louie Hurst',y:'1969-71',v:12.3,display:'12.3 (24-294)'},
+      {n:'Trevor Bell',y:'1995-97',v:12.1,display:'12.1 (39-471, 1TD)'},{n:'Eddie Thompson',y:'2005-08',v:11.4,display:'11.4 (43-491, 1TD)'},
+    ],
+    game:[]
+  },
+  pr_yds:{label:'Punt Return Yards',group:'Special Teams',col:'YDS',
+    season:[
+      {n:'Emery Beckles',y:'2002',v:526},{n:'DeRonn Finley',y:'2000',v:502},
+      {n:'Matt Courtney',y:'1983',v:454},{n:'Emery Beckles',y:'2003',v:377},
+      {n:'Jamie FitzGerald',y:'1985',v:372},{n:'Jason Girley',y:'2001',v:324},
+      {n:'Phil Price',y:'1971',v:306},{n:'Darren Dubois',y:'1999',v:280},
+      {n:'Tavoy Moore',y:'2010',v:275},{n:'Carlis Harris',y:'1970',v:251},
+    ],
+    career:[
+      {n:'Emery Beckles',y:'2002-03',v:903},{n:'DeRonn Finley',y:'1998,00',v:639},
+      {n:'Matt Courtney',y:'1981-83',v:673},{n:'Kenyon Blue',y:'2004-05,07-08',v:570},
+      {n:'Mike Marks',y:'1986-89',v:569},{n:'Eddie Thompson',y:'2005-08',v:491},
+      {n:'Trevor Bell',y:'1995-97',v:471},{n:'Eric Alden',y:'1992-93',v:383},
+      {n:'Jamie FitzGerald',y:'1984-85',v:372},{n:'Darren Dubois',y:'1999-00',v:333},
+    ],
+    game:[]
+  },
+  interceptions:{label:'Interceptions',group:'Defense',col:'INT',
+    season:[
+      {n:'Billy Satterfield',y:'1968',v:10},{n:'Trevor Bell',y:'1997',v:8},
+      {n:'Trevor Bell',y:'1996',v:7},{n:'Quinton Freeman',y:'2002',v:6},
+      {n:'Josh Robinson',y:'2000',v:6},{n:'Louie Hurst',y:'1970',v:6},
+      {n:'Phil Spain',y:'1972',v:6},{n:'Brent Koetter',y:'1984',v:6},
+      {n:'Walter Johnson',y:'1984',v:6},{n:'Matt Courtney',y:'1983',v:6},
+      {n:'Reggie Allen',y:'1983',v:6},
+    ],
+    career:[
+      {n:'Trevor Bell',y:'1995-97',v:17},{n:'Josh Robinson',y:'1998-00',v:16},
+      {n:'D.J. Clark',y:'2005-08',v:15},{n:'Dave Benko',y:'1972-73,75-76',v:15},
+      {n:'John Berry',y:'1980-81,83-84',v:12},{n:'Quinton Freeman',y:'2002-05',v:11},
+      {n:'Louie Hurst',y:'1969-71',v:11},{n:'Brent Koetter',y:'1981-84',v:11},
+      {n:'Billy Satterfield',y:'1967-68',v:11},{n:'Bob Matsey',y:'1977-80',v:10},
+      {n:'Walter Johnson',y:'1982-85',v:10},
+    ],
+    game:[]
+  },
+  // ── LONGEST PLAYS (all-time — for flagging only) ──
+  longest_fg:{label:'Longest Field Goals',group:'Special Teams',col:'YDS',isLongest:true,
+    season:[],career:[],
+    game:[
+      {n:'Pete Garces',y:'11-21-98',v:60,opp:'vs CS Northridge'},
+      {n:'Joe Petrone',y:'9-14-68',v:59,opp:'vs Portland State'},
+      {n:'Andy Norell',y:'10-9-93',v:56,opp:'vs Idaho'},
+      {n:'Jarrett Huk',y:'9-5-09',v:55,opp:'at Arizona State'},
+      {n:'Pete Garces',y:'10-16-99',v:55,opp:'at EWU'},
+      {n:'Pete Garces',y:'9-25-99',v:55,opp:'vs Portland State'},
+      {n:'Perry Larson',y:'10-6-84',v:55,opp:'vs Boise State'},
+      {n:'Pete Garces',y:'9-5-98',v:55,opp:'at New Mexico'},
+      {n:'Gabe Panikowski',y:'10-19-24',v:55,opp:'at NAU'},
+      {n:'Jaret Johnson',y:'11-5-05',v:54,opp:'vs Portland State'},
+    ]
+  },
+  longest_ko_ret:{label:'Longest KO Returns',group:'Special Teams',col:'YDS',isLongest:true,
+    season:[],career:[],
+    game:[
+      {n:'Tavoy Moore',y:'10-9-10',v:100,opp:'at Montana',display:'100td'},
+      {n:'JD Ponciano',y:'11-10-07',v:100,opp:'vs Montana',display:'100td'},
+      {n:'Jake LaRue',y:'9-17-49',v:100,opp:'vs Wyoming',display:'100td'},
+      {n:'Benjamin Omayebu',y:'9-25-21',v:99,opp:'vs Sac State'},
+      {n:'DeRonn Finley',y:'9-26-98',v:97,opp:'at Portland State',display:'97td'},
+      {n:'Frank Selto',y:'10-24-87',v:97,opp:'at Boise State',display:'97td'},
+      {n:'Carlis Harris',y:'11-8-69',v:97,opp:'at UNLV',display:'97td'},
+      {n:'JD Ponciano',y:'11-3-07',v:95,opp:'at Weber State',display:'95td'},
+      {n:'Carlis Harris',y:'10-11-69',v:95,opp:'at Mont. State',display:'95td'},
+      {n:'Butch Caston',y:'9-12-87',v:93,opp:'vs Texas A&I',display:'93td'},
+    ]
+  },
+  longest_pr:{label:'Longest Punt Returns',group:'Special Teams',col:'YDS',isLongest:true,
+    season:[],career:[],
+    game:[
+      {n:'Alfredo Anderson',y:'9-3-94',v:86,opp:'vs Adams State',display:'86td'},
+      {n:'DeRonn Finley',y:'9-23-00',v:85,opp:'vs Sac State',display:'85td'},
+      {n:'Billy Satterfield',y:'9-23-67',v:85,opp:'vs South Dakota State',display:'85td'},
+      {n:'Tavoy Moore',y:'10-9-10',v:84,opp:'at Montana',display:'84td'},
+      {n:'Emery Beckles',y:'10-25-03',v:83,opp:'at Weber State',display:'83td'},
+      {n:'Carlis Harris',y:'10-3-70',v:83,opp:'at Idaho',display:'83td'},
+      {n:'Emery Beckles',y:'11-9-02',v:80,opp:'vs NAU',display:'80td'},
+    ]
+  },
+};
+
+// Stat section → which record keys it feeds
+const SECTION_MAP = {
+  rushing:     {rushing_att:'car', rushing_yds:'yds', rushing_td:'td'},
+  passing:     {passing_att:'att', passing_cmp:'cmp', passing_yds:'yds', passing_td:'td'},
+  receiving:   {receptions:'rec', rec_yds:'yds', rec_td:'td'},
+  punting:     {punt_avg:'avg'},
+  returns:     {ko_ret_yds:'kr_yds', pr_yds:'pr_yds', interceptions:'intNo'},
+  field_goals: {fg_made:'made'},
+  extra_points:{xp_made:'made'},
+  // kick_scoring is derived: computed in rebuildTotals from fg_made and xp_made
+  defense:     {interceptions:'intNo'},
+};
+// Returns long values for longest-play alert checking
+const LONGEST_MAP = {
+  field_goals: {longest_fg:'long'},
+  returns:     {longest_ko_ret:'kr_long', longest_pr:'pr_long'},
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state = {
+  activePlayers: [], // Add 2026 players in the Data tab
+  games: [],
+  seasonTotals: {},
+  bestGames: {},
+  careerBaselines: {},
+};
+let pending = {rushing:[],passing:[],receiving:[],punting:[],returns:[],field_goals:[],extra_points:[],defense:[]};
+let dashTrack='season', dashGroup='Passing', recordTrack='season', recordGroup='Passing';
+
+// ─── PERSISTENCE ─────────────────────────────────────────────────────────────
+function saveState(){try{localStorage.setItem('isu_v3',JSON.stringify(state));}catch(e){}}
+function loadState(){try{const r=localStorage.getItem('isu_v3');if(r)Object.assign(state,JSON.parse(r));}catch(e){}if(!state.careerBaselines)state.careerBaselines={};}
+
+// ─── TOTALS ───────────────────────────────────────────────────────────────────
+function rebuildTotals(){
+  state.seasonTotals={};state.bestGames={};
+  for(const game of state.games){
+    for(const [section,catMap] of Object.entries(SECTION_MAP)){
+      for(const row of (game[section]||[])){
+        const nm=row.name;
+        if(!state.seasonTotals[nm])state.seasonTotals[nm]={};
+        if(!state.bestGames[nm])state.bestGames[nm]={};
+        for(const [catKey,statKey] of Object.entries(catMap)){
+          const v=row[statKey]||0;
+          // averages (punt_avg, ko_ret_avg, pr_avg): store raw punts/yds for later
+          state.seasonTotals[nm][catKey]=(state.seasonTotals[nm][catKey]||0)+v;
+          if(v>(state.bestGames[nm][catKey]||0))state.bestGames[nm][catKey]=v;
+        }
+      }
+    }
+    // Compute kick scoring: XP made (1pt each) + FG made (3pts each)
+    for (const nm of Object.keys(state.seasonTotals)) {
+      const xp = state.seasonTotals[nm]['xp_made'] || 0;
+      const fg = state.seasonTotals[nm]['fg_made'] || 0;
+      if (xp || fg) state.seasonTotals[nm]['kick_scoring'] = xp + (fg * 3);
+    }
+  }
+}
+
+// ─── FULL GAME PARSER ─────────────────────────────────────────────────────────
+function insertSectionBreaks(raw){
+  // Insert newlines before known StatCrew section header phrases
+  // This handles PDFs that paste as one giant line with no newlines
+  let t=raw;
+  const breaks=[
+    /(?=IDAHO\s+ST\.?\s+RUSHING\b)/gi,
+    /(?=IDAHO\s+ST\.?\s+PASSING\b)/gi,
+    /(?=IDAHO\s+ST\.?\s+RECEIVING\b)/gi,
+    /(?=IDAHO\s+ST\.?\s+PUNTING\b)/gi,
+    /(?=IDAHO\s+ST\.?\s+RETURNS\b)/gi,
+    /(?=IDAHO\s+ST\.?\s+#\s+Name\b)/gi,
+    /(?=IDAHO\s+ST\.?\s*\n)/gi,
+    /(?=IDAHO\s+ST\.?$)/gim,
+    /(?=FULL\s+GAME\b)/gi,
+    /(?=\bRUSHING\s+No\.)/g,
+    /(?=\bPASSING\s+C-A-I\b)/g,
+    /(?=\bRECEIVING\s+TAR\b)/g,
+    /(?=\bPUNTING\s+No\.)/g,
+    /(?=\bRETURNS\s+Punt\b)/g,
+    /(?=\bFIELD\s+GOALS\s+Qtr\b)/g,
+    /(?=\bKICKOFFS\s+No\.)/g,
+    /(?=\bALL-PURPOSE\s+Rush\b)/g,
+    /(?=\bMONTANA\s+#\s+Name\b)/g,
+    /(?=#\s+Name\s+Solo\b)/g,
+    /(?=\bTotals:?\s)/g,
+    /(?=\bTotals\s+\d)/g,
+    /(?=\bTEAM\s+\d)/g,
+  ];
+  // First apply lookahead breaks (insert newline before pattern)
+  for(const re of breaks) t=t.replace(re,'\n');
+  // Then apply replacement breaks (insert newline after header, before data)
+  for(const[re,repl] of replacePairs) t=t.replace(re,repl);
+  return t;
+}
+
+function preProcess(raw){
+  let text=insertSectionBreaks(raw).replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const out=[];
+  for(const line of text.split('\n')){
+    const norm=line.replace(/\t/g,' ').replace(/  +/g,' ').trim();
+    if(!norm)continue;
+    const tokens=norm.split(' ');
+    let cur=[],numCount=0;
+    for(const t of tokens){
+      const isNum=/^-?\d+(\.\d+)?$/.test(t)||/^\d+-\d+-\d+$/.test(t);
+      const isCap=/^[A-Z][a-z]/.test(t)||(/^[A-Z']+$/.test(t)&&t.length>1);
+      if(isNum)numCount++;
+      if(numCount>=6&&isCap&&cur.length>0){out.push(cur.join(' '));cur=[t];numCount=0;}
+      else cur.push(t);
+    }
+    if(cur.length)out.push(cur.join(' '));
+  }
+  return out;
+}
+
+function splitNT(line){
+  const parts=line.split(' ');let ne=1;
+  for(let i=1;i<parts.length;i++){
+    if(/^\d+$/.test(parts[i])||/^\d+-\d+-\d+$/.test(parts[i])){ne=i;break;}
+    ne=i+1;
+  }
+  return{name:parts.slice(0,ne).join(' '),tokens:parts.slice(ne)};
+}
+
+function parseRush(line){const{name,tokens}=splitNT(line);if(!name||tokens.length<5)return null;
+  const nums=tokens.map(t=>/^\d+-\d+$/.test(t)?-parseInt(t.split('-')[1]):parseInt(t)).filter(n=>!isNaN(n));
+  if(nums.length<5)return null;return{name,car:nums[0],yds:nums[3],td:nums[4]};}
+
+function parsePass(line){const{name,tokens}=splitNT(line);if(!name||tokens.length<3)return null;
+  const cai=tokens.find(t=>/^\d+-\d+-\d+$/.test(t));
+  if(cai){const[cmp,att,int_]=cai.split('-').map(Number);
+    const rest=tokens.filter(t=>t!==cai).map(t=>parseInt(t)).filter(n=>!isNaN(n));
+    return{name,cmp,att,yds:rest[0]||0,td:rest[1]||0,int:int_};}
+  const nums=tokens.map(t=>parseInt(t)).filter(n=>!isNaN(n));
+  if(nums.length<4)return null;
+  return{name,cmp:nums[0],att:nums[1],yds:nums[2],td:nums[3],int:nums[4]||0};}
+
+function parseRec(line){const{name,tokens}=splitNT(line);if(!name||tokens.length<4)return null;
+  const nums=tokens.map(t=>parseInt(t)).filter(n=>!isNaN(n));if(nums.length<4)return null;
+  let rec,yds,td;
+  if(nums.length>=6){rec=nums[1];yds=nums[2];td=nums[4];}
+  else{rec=nums[0];yds=nums[1];td=nums[3];}
+  return{name,rec,yds,td};}
+
+// Punting: Name | No. | Yds | Avg | Long | In20 | TB
+function parsePunt(line){const{name,tokens}=splitNT(line);if(!name||tokens.length<3)return null;
+  const nums=tokens.map(t=>parseFloat(t)).filter(n=>!isNaN(n));if(nums.length<3)return null;
+  return{name,punts:nums[0],yds:nums[1],avg:nums[2],long:nums[3]||0};}
+
+// RETURNS (combined line): Name | PR-No PR-Yds PR-Lg | KR-No KR-Yds KR-Lg | INT-No INT-Yds INT-Lg
+// Handles "2-2 15 0" punt notation (attempts-FC)
+function parseReturnLine(line){
+  const parts=line.replace(/\t/g,' ').replace(/\s+/g,' ').trim().split(' ');
+  let ne=1;
+  for(let i=1;i<parts.length;i++){
+    if(/^\d+$/.test(parts[i])||/^\d+-\d+$/.test(parts[i])){ne=i;break;}
+    ne=i+1;
+  }
+  const name=parts.slice(0,ne).join(' ');
+  const rest=parts.slice(ne);
+  if(!name||rest.length<3)return null;
+  const nums=rest.map(t=>/^\d+-\d+$/.test(t)?parseInt(t.split('-')[0]):parseInt(t)).filter(n=>!isNaN(n));
+  if(nums.length<3)return null;
+  return{name,
+    pr_returns:nums[0]||0,pr_yds:nums[1]||0,pr_long:nums[2]||0,
+    kr_returns:nums[3]||0,kr_yds:nums[4]||0,kr_long:nums[5]||0,
+    int_returns:nums[6]||0,int_yds:nums[7]||0,int_long:nums[8]||0};
+}
+
+// FIELD GOALS: Name | Qtr | Time | Dist | Result (one row per attempt)
+// Accumulate into kicker totals after parsing all FG lines
+function parseFGAttempt(line){
+  const parts=line.replace(/\t/g,' ').replace(/\s+/g,' ').trim().split(' ');
+  const ri=parts.findIndex(p=>/^GOOD$|^MISSED$|^BLOCKED$|^WIDE$|^NO$/i.test(p));
+  if(ri<0)return null;
+  const result=parts[ri].toUpperCase();
+  let dist=0;
+  for(let i=ri-1;i>=0;i--){if(/^\d+$/.test(parts[i])&&parseInt(parts[i])>10){dist=parseInt(parts[i]);break;}}
+  let ne=1;
+  for(let i=1;i<parts.length;i++){
+    if(/^\d+$/.test(parts[i])||/^[1-4](st|nd|rd|th)$/i.test(parts[i])){ne=i;break;}
+    ne=i+1;
+  }
+  const name=parts.slice(0,ne).join(' ');
+  if(!name)return null;
+  return{name,dist,made:result==='GOOD'?1:0,att:1};
+}
+
+// DEFENSE: # Name Solo Ast Total Sacks-Yds TFL-Yds FF FR-Yds Int-Yds BrUp Blks QBH
+function parseDefense(line){
+  const parts=line.replace(/\t/g,' ').replace(/\s+/g,' ').trim().split(' ');
+  let start=0;
+  if(/^\d+$/.test(parts[0]))start=1; // skip jersey number
+  let ne=start+1;
+  for(let i=start+1;i<parts.length;i++){
+    if(/^\d+$/.test(parts[i])||/^\d+\.\d+-\d+/.test(parts[i])){ne=i;break;}
+    ne=i+1;
+  }
+  const name=parts.slice(start,ne).join(' ');
+  const rest=parts.slice(ne);
+  if(!name||rest.length<5)return null;
+  function pd(t){
+    if(!t)return[0,0];
+    if(/^\d+\.\d+-\d+$/.test(t)){const[a,b]=t.split('-');return[parseFloat(a),parseInt(b)];}
+    if(/^\d+-\d+$/.test(t)){const[a,b]=t.split('-');return[parseInt(a),parseInt(b)];}
+    return[parseFloat(t)||0,0];
+  }
+  const solo=parseInt(rest[0])||0;
+  const ast=parseInt(rest[1])||0;
+  const total=parseInt(rest[2])||0;
+  const[sacks,sackYds]=pd(rest[3]);
+  const[tfl,tflYds]=pd(rest[4]);
+  const ff=parseInt(rest[5])||0;
+  const[fr,frYds]=pd(rest[6]);
+  const[intNo,intYds]=pd(rest[7]);
+  const brup=parseInt(rest[8])||0;
+  return{name,solo,ast,total,sacks,sackYds,tfl,tflYds,ff,fr,frYds,intNo,intYds,brup};
+}
+
+function shouldSkip(line){
+  const SKIP=[
+    /^totals/i,/^team/i,/^no\.\s/i,/^no\.$/i,/^name/i,
+    /rushing/i,/passing/i,/receiving/i,/punting/i,/returns/i,/^kickoffs/i,
+    /^c-a-i/i,/^tar\b/i,/^qtr/i,/^field goals/i,/^all-purpose/i,
+    /^idaho st/i,/^montana/i,/media guide/i,/^full game/i,
+    /gain\sloss/i,/^gain\b/i,/^kick scoring/i,/^net punting/i,
+    /^punt\s+no/i,/^kickoff\s+no/i,/2024 idaho/i,/2026 idaho/i,
+    /^#\s*name/i,/^solo\s+ast/i,/^sacks-yds/i,
+    /individual statistics/i,/team statistics/i,
+    /first downs/i,/net yards/i,/total offense/i,/possession time/i,
+    /third-down/i,/fourth-down/i,/red-zone/i,/field goals$/i,
+  ];
+  return SKIP.some(p=>p.test(line));
+}
+
+// Section detection
+// Section detection now handled by detectSection() above
+
+// ─── XML PARSER ──────────────────────────────────────────────────────────────
+function formatName(last_first) {
+  // Convert "Last,First" to "First Last"
+  if (!last_first) return '';
+  const comma = last_first.indexOf(',');
+  if (comma < 0) return last_first.trim();
+  return last_first.slice(comma + 1).trim() + ' ' + last_first.slice(0, comma).trim();
+}
+
+function parseXMLFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('xml-filename').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const xml = new DOMParser().parseFromString(e.target.result, 'text/xml');
+      const result = extractXMLStats(xml, file.name);
+      if (result.error) {
+        document.getElementById('xml-parse-msg').innerHTML = `<span class="msg err">⚠ ${result.error}</span>`;
+        return;
+      }
+      // Auto-fill game info from XML if present
+      const venue = xml.querySelector('venue');
+      if (venue) {
+        const d = venue.getAttribute('date'); // "10/04/2025"
+        if (d) {
+          const [m, day, y] = d.split('/');
+          document.getElementById('game-date').value = `${y}-${m.padStart(2,'0')}-${day.padStart(2,'0')}`;
+        }
+        const vis = venue.getAttribute('visname');
+        if (vis && !document.getElementById('game-opp').value) {
+          document.getElementById('game-opp').value = vis;
+        }
+      }
+      // Figure out home/away
+      const homeTeam = xml.querySelector('team[vh="H"]');
+      const homeId = homeTeam ? homeTeam.getAttribute('id') : '';
+      if (homeId === 'ISU') document.getElementById('game-loc').value = 'home';
+      else document.getElementById('game-loc').value = 'away';
+
+      pending = result.buckets;
+      renderFullGamePreview(result.buckets, []);
+      document.getElementById('parse-results').style.display = 'block';
+      const total = Object.values(result.buckets).reduce((a,b)=>a+b.length,0);
+      document.getElementById('xml-parse-msg').innerHTML =
+        `<span class="msg ok">✓ Parsed ${total} player stat lines from XML</span>`;
+    } catch(err) {
+      document.getElementById('xml-parse-msg').innerHTML = `<span class="msg err">⚠ Failed to parse XML: ${err.message}</span>`;
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function extractXMLStats(xml, filename) {
+  // Find ISU team element (vh="H" if home, but could be visitor)
+  // ISU team id is "ISU"
+  const isuTeam = xml.querySelector('team[id="ISU"]');
+  if (!isuTeam) return { error: 'Could not find ISU team (id="ISU") in XML.' };
+
+  const buckets = {rushing:[], passing:[], receiving:[], punting:[], returns:[], field_goals:[], extra_points:[], defense:[]};
+
+  for (const player of isuTeam.querySelectorAll('player')) {
+    const rawName = player.getAttribute('name') || '';
+    const name = formatName(rawName);
+    if (!name) continue;
+
+    // RUSHING
+    const rush = player.querySelector('rush');
+    if (rush && parseInt(rush.getAttribute('att')||0) > 0) {
+      buckets.rushing.push({
+        name,
+        car: parseInt(rush.getAttribute('att')||0),
+        yds: parseInt(rush.getAttribute('yds')||0),
+        td:  parseInt(rush.getAttribute('td')||0),
+      });
+    }
+
+    // PASSING
+    const pass = player.querySelector('pass');
+    if (pass && parseInt(pass.getAttribute('att')||0) > 0) {
+      buckets.passing.push({
+        name,
+        cmp: parseInt(pass.getAttribute('comp')||0),
+        att: parseInt(pass.getAttribute('att')||0),
+        yds: parseInt(pass.getAttribute('yds')||0),
+        td:  parseInt(pass.getAttribute('td')||0),
+        int: parseInt(pass.getAttribute('int')||0),
+      });
+    }
+
+    // RECEIVING
+    const rcv = player.querySelector('rcv');
+    if (rcv && parseInt(rcv.getAttribute('no')||0) > 0) {
+      buckets.receiving.push({
+        name,
+        rec: parseInt(rcv.getAttribute('no')||0),
+        yds: parseInt(rcv.getAttribute('yds')||0),
+        td:  parseInt(rcv.getAttribute('td')||0),
+      });
+    }
+
+    // PUNTING
+    const punt = player.querySelector('punt');
+    if (punt && parseInt(punt.getAttribute('no')||0) > 0) {
+      buckets.punting.push({
+        name,
+        punts: parseInt(punt.getAttribute('no')||0),
+        yds:   parseInt(punt.getAttribute('yds')||0),
+        avg:   parseFloat(punt.getAttribute('avg')||0),
+        long:  parseInt(punt.getAttribute('long')||0),
+      });
+    }
+
+    // KO RETURNS
+    const kr = player.querySelector('kr');
+    // PUNT RETURNS
+    const pr = player.querySelector('pr');
+    // INTERCEPTION RETURNS
+    const ir = player.querySelector('ir');
+    if ((kr && parseInt(kr.getAttribute('no')||0)>0) ||
+        (pr && parseInt(pr.getAttribute('no')||0)>0) ||
+        (ir && parseInt(ir.getAttribute('no')||0)>0)) {
+      buckets.returns.push({
+        name,
+        kr_returns: kr ? parseInt(kr.getAttribute('no')||0) : 0,
+        kr_yds:     kr ? parseInt(kr.getAttribute('yds')||0) : 0,
+        kr_long:    kr ? parseInt(kr.getAttribute('long')||0) : 0,
+        pr_returns: pr ? parseInt(pr.getAttribute('no')||0) : 0,
+        pr_yds:     pr ? parseInt(pr.getAttribute('yds')||0) : 0,
+        pr_long:    pr ? parseInt(pr.getAttribute('long')||0) : 0,
+        int_returns:ir ? parseInt(ir.getAttribute('no')||0) : 0,
+        int_yds:    ir ? parseInt(ir.getAttribute('yds')||0) : 0,
+        int_long:   ir ? parseInt(ir.getAttribute('long')||0) : 0,
+      });
+    }
+
+    // FIELD GOALS
+    const fg = player.querySelector('fg');
+    if (fg && parseInt(fg.getAttribute('att')||0) > 0) {
+      buckets.field_goals.push({
+        name,
+        made: parseInt(fg.getAttribute('made')||0),
+        att:  parseInt(fg.getAttribute('att')||0),
+        long: parseInt(fg.getAttribute('long')||0),
+      });
+    }
+
+    // EXTRA POINTS
+    const pat = player.querySelector('pat');
+    if (pat && parseInt(pat.getAttribute('kickatt')||0) > 0) {
+      buckets.extra_points.push({
+        name,
+        made: parseInt(pat.getAttribute('kickmade')||0),
+        att:  parseInt(pat.getAttribute('kickatt')||0),
+      });
+    }
+
+    // DEFENSE
+    const def = player.querySelector('defense');
+    if (def && parseInt(def.getAttribute('tot_tack')||0) > 0) {
+      buckets.defense.push({
+        name,
+        solo:    parseInt(def.getAttribute('tackua')||0),
+        ast:     parseInt(def.getAttribute('tacka')||0),
+        total:   parseInt(def.getAttribute('tot_tack')||0),
+        sacks:   parseFloat(def.getAttribute('sacks')||0),
+        sackYds: parseInt(def.getAttribute('sackyds')||0),
+        tfl:     parseFloat(def.getAttribute('tflua')||0) + parseFloat(def.getAttribute('tfla')||0)*0.5,
+        tflYds:  parseInt(def.getAttribute('tflyds')||0),
+        ff:      parseInt(def.getAttribute('ff')||0),
+        fr:      parseInt(def.getAttribute('fr')||0),
+        intNo:   parseInt(def.getAttribute('int')||0),
+        intYds:  parseInt(def.getAttribute('intyds')||0),
+        brup:    parseInt(def.getAttribute('brup')||0),
+      });
+    }
+  }
+
+  return { buckets };
+}
+
+// Also update clearFullGame to reset XML UI
+// Detect section headers — handles both "IDAHO ST. RUSHING" and standalone "RUSHING C-A-I..."
+function detectSection(norm){
+  const isISU=/idaho\s*st/i.test(norm);
+  const checks=[
+    {sec:'rushing',    pat:/rushing/i,      ctx:/no\.|gain|avg/i},
+    {sec:'passing',    pat:/passing/i,      ctx:/c-a-i|yds/i},
+    {sec:'receiving',  pat:/receiving/i,    ctx:/tar|no\.|yards/i},
+    {sec:'punting',    pat:/punting/i,      ctx:/no\.|yds|avg/i},
+    {sec:'returns',    pat:/^returns\b/i,   ctx:/punt|kickoff/i},
+    {sec:'field_goals',pat:/field\s*goals?\b/i,ctx:/qtr|dist|result/i},
+    {sec:'extra_points',pat:/extra\s*points?\b/i,ctx:/.*/},
+    {sec:'kickoffs',   pat:/^kickoffs?\b/i, ctx:/no\.|avg|tb/i},
+  ];
+  for(const{sec,pat,ctx} of checks){
+    if(pat.test(norm)&&ctx.test(norm))return{sec,isISU};
+  }
+  if(isISU&&!/rushing|passing|receiving|punting|return|field|extra|kickoff/i.test(norm))return{sec:'defense_label',isISU:true};
+  if(/^#\s*name\s*(solo|#)/i.test(norm)||/^solo\s+ast/i.test(norm))return{sec:'defense_header',isISU};
+  return null;
+}
+
+// Pre-scan paste to determine if opponent sections precede ISU sections
+function pasteHasOpponent(raw){
+  const lines=raw.split('\n').map(l=>l.replace(/\t/g,' ').trim());
+  for(const l of lines){
+    // If any line contains "IDAHO ST." AND a section keyword, opponent came before it
+    if(/idaho\s*st/i.test(l)&&/rushing|passing|receiving|punting|return|field|extra|kickoff/i.test(l))return true;
+    // Full game header always means both teams present
+    if(/^full game/i.test(l))return true;
+  }
+  return false;
+}
+
+function parseFullGame(){
+  const raw=document.getElementById('paste-fullgame').value;
+  if(!raw.trim())return;
+  const lines=preProcess(raw);
+  let section=null;
+  const buckets={rushing:[],passing:[],receiving:[],punting:[],returns:[],field_goals:[],extra_points:[],defense:[]};
+  const warnings=[];
+  const sectionCounts={};
+  let defenseForISU=false;
+  let hasSeenOpponent=pasteHasOpponent(raw);
+
+  for(const rawLine of lines){
+    const norm=rawLine.replace(/\t/g,' ').replace(/\s+/g,' ').trim();
+    // detectSection MUST run before shouldSkip — headers contain keywords that shouldSkip matches
+    const detected=detectSection(norm);
+    if(detected){
+      const{sec,isISU}=detected;
+      if(sec==='defense_label'){defenseForISU=isISU;section=null;continue;}
+      if(sec==='defense_header'){section=defenseForISU?'defense':null;continue;}
+      if(!sectionCounts[sec])sectionCounts[sec]=0;
+      sectionCounts[sec]++;
+      // ISU if: explicitly labeled, OR 2nd occurrence (1st was opponent), OR only 1 occurrence seen with no prior opponent section
+      // ISU if: explicitly labeled, OR 2nd occurrence, OR 1st occurrence when no opponent seen yet (ISU-only paste)
+      const forISU=isISU||(sectionCounts[sec]===2)||(!isISU&&sectionCounts[sec]===1&&!hasSeenOpponent);
+      section=(forISU&&sec!=='kickoffs')?sec:null;
+      continue;
+    }
+    if(!section||shouldSkip(norm)||norm.length<4)continue;
+    let row=null;
+    try{
+      if(section==='rushing')        row=parseRush(norm);
+      else if(section==='passing')   row=parsePass(norm);
+      else if(section==='receiving') row=parseRec(norm);
+      else if(section==='punting')   row=parsePunt(norm);
+      else if(section==='returns')   row=parseReturnLine(norm);
+      else if(section==='field_goals')row=parseFGAttempt(norm);
+      else if(section==='extra_points'){
+        const{name,tokens}=splitNT(norm);
+        const maT=tokens.find(t=>/^\d+-\d+$/.test(t));
+        if(maT){const[m,a]=maT.split('-').map(Number);row={name,made:m,att:a};}
+        else{const nums=tokens.map(t=>parseInt(t)).filter(n=>!isNaN(n));if(nums.length>=2)row={name,made:nums[0],att:nums[1]};}
+      }
+      else if(section==='defense')   row=parseDefense(norm);
+    }catch(e){}
+    if(row&&row.name&&row.name.length>1)buckets[section].push(row);
+    else if(norm.length>3)warnings.push(norm);
+  }
+
+  const fgK={};
+  for(const r of buckets.field_goals){
+    if(!fgK[r.name])fgK[r.name]={name:r.name,made:0,att:0,long:0};
+    fgK[r.name].made+=r.made;fgK[r.name].att+=r.att;
+    if(r.made&&r.dist>fgK[r.name].long)fgK[r.name].long=r.dist;
+  }
+  buckets.field_goals=Object.values(fgK);
+
+  const xpK={};
+  for(const r of buckets.extra_points){
+    if(!xpK[r.name])xpK[r.name]={name:r.name,made:0,att:0};
+    xpK[r.name].made+=r.made;xpK[r.name].att+=r.att;
+  }
+  buckets.extra_points=Object.values(xpK);
+
+  pending=buckets;
+  renderFullGamePreview(buckets,warnings);
+  document.getElementById('parse-results').style.display='block';
+}
+
+function clearFullGame(){
+  const pf = document.getElementById('paste-fullgame');
+  if(pf) pf.value='';
+  const xf = document.getElementById('xml-filename');
+  if(xf) xf.textContent='No file selected';
+  const xm = document.getElementById('xml-parse-msg');
+  if(xm) xm.innerHTML='';
+  document.getElementById('parse-results').style.display='none';
+  document.getElementById('game-alerts').innerHTML='';
+  pending={rushing:[],passing:[],receiving:[],punting:[],returns:[],field_goals:[],extra_points:[],defense:[]};
+}
+
+const SECTION_DEFS=[
+  {key:'rushing',    label:'RUSHING',    headers:['Name','CAR','NET YDS','TD'],          cols:['car','yds','td']},
+  {key:'passing',    label:'PASSING',    headers:['Name','CMP','ATT','YDS','TD','INT'],  cols:['cmp','att','yds','td','int']},
+  {key:'receiving',  label:'RECEIVING',  headers:['Name','REC','YDS','TD'],              cols:['rec','yds','td']},
+  {key:'punting',    label:'PUNTING',    headers:['Name','No.','YDS','AVG','LG'],        cols:['punts','yds','avg','long']},
+  {key:'returns',    label:'RETURNS',    headers:['Name','PR','PR YDS','PR LG','KR','KR YDS','KR LG','INT','INT YDS'],cols:['pr_returns','pr_yds','pr_long','kr_returns','kr_yds','kr_long','int_returns','int_yds']},
+  {key:'field_goals',label:'FIELD GOALS',headers:['Name','Made','Att','Long FG Made'],  cols:['made','att','long']},
+  {key:'extra_points',label:'EXTRA PTS', headers:['Name','Made','Att'],                  cols:['made','att']},
+  {key:'defense',    label:'DEFENSE',    headers:['Name','Solo','Ast','Total','Sacks','Sack Yds','TFL','TFL Yds','FF','INT'],cols:['solo','ast','total','sacks','sackYds','tfl','tflYds','ff','intNo']},
+];
+
+function renderFullGamePreview(buckets,warnings){
+  const container=document.getElementById('parse-sections-container');
+  let html='';
+  for(const def of SECTION_DEFS){
+    const rows=buckets[def.key];
+    const countEl=rows.length?`<span class="count">✓ ${rows.length} player${rows.length!==1?'s':''}</span>`:`<span class="zero">none found</span>`;
+    html+=`<div class="parse-section"><div class="parse-section-label"><span>${def.label}</span>${countEl}</div>`;
+    if(rows.length){
+      html+=`<table class="parse-table"><thead><tr>`;
+      for(const h of def.headers)html+=`<th>${h}</th>`;
+      html+=`</tr></thead><tbody>`;
+      rows.forEach((row,i)=>{
+        const ne=(row.name||'').replace(/'/g,"&#39;").replace(/"/g,'&quot;');
+        html+=`<tr><td><input value="${ne}" onchange="pending['${def.key}'][${i}].name=this.value"></td>`;
+        for(const c of def.cols){
+          html+=`<td><input type="number" step="any" value="${row[c]||0}" onchange="pending['${def.key}'][${i}]['${c}']=parseFloat(this.value)||0"></td>`;
+        }
+        html+=`</tr>`;
+      });
+      html+=`</tbody></table>`;
+    }
+    html+=`</div>`;
+  }
+  if(warnings.length){
+    html+=`<div class="warn-box"><span style="color:var(--warn)">⚠ ${warnings.length} line${warnings.length!==1?'s':''} skipped</span>:<br>${warnings.slice(0,4).map(w=>`<span style="opacity:.6">${w.slice(0,70)}</span>`).join('<br>')}${warnings.length>4?`<br><span style="opacity:.4">…+${warnings.length-4} more</span>`:''}</div>`;
+  }
+  container.innerHTML=html;
+}
+
+// ─── COMMIT ───────────────────────────────────────────────────────────────────
+function commitGame(){
+  const date=document.getElementById('game-date').value;
+  const opp=document.getElementById('game-opp').value.trim();
+  const loc=document.getElementById('game-loc').value;
+  const result=document.getElementById('game-result').value.trim();
+  const msgEl=document.getElementById('gamelog-msg');
+  if(!date||!opp){msgEl.textContent='⚠ Date and opponent required.';msgEl.className='msg err';return;}
+  const total=Object.values(pending).reduce((a,b)=>a+b.length,0);
+  if(!total){msgEl.textContent='⚠ No stats parsed.';msgEl.className='msg err';return;}
+  const game={date,opp,loc,result,...Object.fromEntries(Object.entries(pending).map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]))};
+  state.games.push(game);
+  rebuildTotals();
+  const alerts=checkAlerts(game,opp);
+  saveState();
+  pending={rushing:[],passing:[],receiving:[],punting:[],returns:[],field_goals:[],extra_points:[],defense:[]};
+  document.getElementById('paste-fullgame').value='';
+  document.getElementById('parse-results').style.display='none';
+  msgEl.textContent=`✓ Game vs ${opp} committed.`;msgEl.className='msg ok';
+  setTimeout(()=>{msgEl.textContent='';},4000);
+  if(alerts.length)renderGameAlerts(alerts);
+  renderGameHistory();renderDashboard();renderSeasonTotals();
+}
+
+// ─── ALERTS ───────────────────────────────────────────────────────────────────
+function checkAlerts(game,opp){
+  const alerts=[];
+  // Check standard record lists — game stats vs season/career/game lists
+  for(const[section,catMap] of Object.entries(SECTION_MAP)){
+    for(const row of(game[section]||[])){
+      for(const[catKey,statKey] of Object.entries(catMap)){
+        const cat=RB[catKey];if(!cat||cat.isLongest)continue;
+        const val=row[statKey]||0;if(!val)continue;
+        for(const track of['season','career','game']){
+          const list=cat[track];if(!list||!list.length)continue;
+          const sorted=[...list].sort((a,b)=>b.v-a.v);
+          const worst=sorted[Math.min(9,sorted.length-1)].v;
+          if(val>worst){
+            const rank=sorted.filter(r=>r.v>val).length+1;
+            alerts.push({type:'record',player:row.name,cat:cat.label,track,val,rank,opp});
+          }
+        }
+      }
+    }
+  }
+  // Check longest play lists
+  const longestChecks=[
+    {gameKey:'field_goals', statKey:'long',    rbKey:'longest_fg',     label:'Field Goal'},
+    {gameKey:'returns',     statKey:'kr_long', rbKey:'longest_ko_ret', label:'Kickoff Return'},
+    {gameKey:'returns',     statKey:'pr_long', rbKey:'longest_pr',     label:'Punt Return'},
+  ];
+  for(const{gameKey,statKey,rbKey,label} of longestChecks){
+    for(const row of(game[gameKey]||[])){
+      const val=row[statKey]||0;if(!val)continue;
+      const list=RB[rbKey]?.game||[];if(!list.length)continue;
+      const sorted=[...list].sort((a,b)=>b.v-a.v);
+      const worst=sorted[sorted.length-1].v;
+      if(val>=worst){
+        const rank=sorted.filter(r=>r.v>val).length+1;
+        alerts.push({type:'longest',player:row.name,cat:label,val,rank,opp});
+      }
+    }
+  }
+  return alerts;
+}
+
+function renderGameAlerts(alerts){
+  const std=alerts.filter(a=>a.type==='record');
+  const lng=alerts.filter(a=>a.type==='longest');
+  let html='';
+  if(std.length){
+    html+=`<div class="alert-box"><div class="alert-title">🏆 RECORD LIST ALERT</div>`;
+    for(const a of std){
+      const tl=a.track==='season'?'Single-Season':a.track==='career'?'Career':'Single-Game';
+      html+=`<div class="alert-row"><strong>${a.player}</strong> — ${a.val.toLocaleString()} ${a.cat} would rank <strong>#${a.rank}</strong> in the ${tl} record book</div>`;
+    }
+    html+=`</div>`;
+  }
+  if(lng.length){
+    html+=`<div class="alert-box alert-longest"><div class="alert-title">📏 LONGEST PLAY ALERT</div>`;
+    for(const a of lng){
+      html+=`<div class="alert-row"><strong>${a.player}</strong> — ${a.val} yard ${a.cat} would rank <strong>#${a.rank}</strong> all-time at ISU</div>`;
+    }
+    html+=`</div>`;
+  }
+  document.getElementById('game-alerts').innerHTML=html;
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+const ALL_GROUPS=['Passing','Rushing','Receiving','Special Teams','Defense'];
+
+function setDashTrack(track,el){
+  dashTrack=track;
+  document.querySelectorAll('#page-dashboard .track-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderDashboard();
+}
+
+function renderDashboard(){
+  renderGroupTabs('dash-group-tabs',ALL_GROUPS,dashGroup,(g)=>{dashGroup=g;renderDashboard();});
+  const el=document.getElementById('dash-content');
+  const cats=Object.entries(RB).filter(([,v])=>v.group===dashGroup&&!v.isLongest);
+  let html='';
+  if(!cats.length){el.innerHTML='<div class="empty-state">No categories in this group.</div>';return;}
+  html+=`<div class="category-grid">`;
+  for(const[catKey,cat] of cats){
+    const baseList=[...cat[dashTrack]];
+    // Overlay live stats
+    for(const player of state.activePlayers){
+      let val=0;
+      if(dashTrack==='career') val=getCareerTotal(player,catKey);
+      else if(dashTrack==='season') val=(state.seasonTotals[player]||{})[catKey]||0;
+      else val=(state.bestGames[player]||{})[catKey]||0;
+      if(!val)continue;
+      const ex=baseList.find(r=>r.n===player&&r.y==='2025');
+      if(ex){ex.v=val;ex.live=true;}
+      else baseList.push({n:player,y:'2025',v:val,live:true});
+    }
+    baseList.sort((a,b)=>b.v-a.v);
+    const isEmpty=!cat[dashTrack].length&&!baseList.some(r=>r.live);
+    html+=`<div class="cat-card">
+      <div class="cat-card-header"><span class="cat-card-title">${cat.label}</span><span class="cat-card-group">${cat.col}</span></div>
+      <div class="record-list">`;
+    if(isEmpty){
+      html+=`<div style="padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim)">No ${dashTrack} records loaded.</div>`;
+    } else {
+      baseList.slice(0,10).forEach((row,i)=>{
+        const isA=state.activePlayers.includes(row.n);
+        const live=row.live?'<span class="active-tag">LIVE</span>':'';
+        const disp=row.display||row.v.toLocaleString();
+        html+=`<div class="record-row ${isA?'active-player':''}">
+          <span class="rr-rank">${i+1}</span>
+          <span class="rr-name ${isA?'active':''}">${row.n}${live}</span>
+          <span class="rr-year">${row.y||''}</span>
+          <span class="rr-stat">${disp}</span>
+        </div>`;
+      });
+    }
+    html+=`</div></div>`;
+  }
+  html+=`</div>`;
+
+  // Dash alerts for season track
+  if(dashTrack==='season')document.getElementById('dash-alerts').innerHTML=buildDashAlerts();
+  else document.getElementById('dash-alerts').innerHTML='';
+  el.innerHTML=html;
+}
+
+function buildDashAlerts(){
+  const entries=[];
+  for(const player of state.activePlayers){
+    const totals=state.seasonTotals[player]||{};
+    for(const[catKey,cat] of Object.entries(RB)){
+      if(cat.isLongest)continue;
+      const val=totals[catKey]||0;if(!val)continue;
+      const list=[...cat.season].sort((a,b)=>b.v-a.v);
+      if(!list.length)continue;
+      const rank=list.filter(r=>r.v>val).length+1;
+      if(rank<=list.length)entries.push({player,cat:cat.label,val,rank,disp:val.toLocaleString()});
+    }
+  }
+  if(!entries.length)return'';
+  let html=`<div class="alert-box" style="margin-bottom:20px;"><div class="alert-title">📋 ACTIVE PLAYERS ON RECORD LISTS</div>`;
+  for(const e of entries)html+=`<div class="alert-row"><strong>${e.player}</strong> — ${e.cat}: <strong>${e.disp}</strong> (ranked <strong>#${e.rank}</strong>)</div>`;
+  html+=`</div>`;
+  return html;
+}
+
+// ─── RECORD BOOK PAGE ─────────────────────────────────────────────────────────
+function setRecordTrack(track,el){
+  recordTrack=track;
+  document.querySelectorAll('#page-records .track-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderRecords();
+}
+
+function renderRecords(){
+  renderGroupTabs('records-group-tabs',ALL_GROUPS,recordGroup,(g)=>{recordGroup=g;renderRecords();});
+  const el=document.getElementById('records-content');
+  const cats=Object.entries(RB).filter(([,v])=>v.group===recordGroup);
+  if(!cats.length){el.innerHTML='<div class="empty-state">No categories.</div>';return;}
+  let html='';
+  for(const[catKey,cat] of cats){
+    const baseList=[...cat[recordTrack]];
+    if(recordTrack==='career'){
+      for(const player of state.activePlayers){
+        const val=getCareerTotal(player,catKey);if(!val)continue;
+        const ex=baseList.find(r=>r.n===player&&r.y==='2026');
+        if(ex){ex.v=val;ex.live=true;}else baseList.push({n:player,y:'2026',v:val,live:true});
+      }
+    } else if(recordTrack==='season'){
+      for(const player of state.activePlayers){
+        const val=(state.seasonTotals[player]||{})[catKey]||0;if(!val)continue;
+        const ex=baseList.find(r=>r.n===player&&r.y==='2025');
+        if(ex){ex.v=val;ex.live=true;}else baseList.push({n:player,y:'2025',v:val,live:true});
+      }
+    } else if(recordTrack==='game'){
+      for(const player of state.activePlayers){
+        const val=(state.bestGames[player]||{})[catKey]||0;if(!val)continue;
+        const ex=baseList.find(r=>r.n===player&&r.y==='2025');
+        if(ex){ex.v=val;ex.live=true;}else baseList.push({n:player,y:'2025',v:val,live:true});
+      }
+    }
+    if(!baseList.length)continue;
+    baseList.sort((a,b)=>b.v-a.v);
+    const top=baseList[0].v;
+    const isLongest=cat.isLongest;
+
+    html+=`<div class="section-label">${cat.label}${isLongest?' (All-Time)':''}</div>`;
+    html+=`<table class="rec-table"><thead><tr>
+      <th>#</th><th>Player</th><th>Year</th>
+      ${isLongest?'<th>Opponent/Date</th>':''}
+      <th style="text-align:right">${cat.col}</th>
+      ${!isLongest?'<th style="text-align:right">Gap to #1</th>':''}
+    </tr></thead><tbody>`;
+
+    baseList.forEach((row,i)=>{
+      const isA=state.activePlayers.includes(row.n);
+      const gap=top-row.v;
+      const gapPct=top>0?gap/top:0;
+      let gapClass='';
+      if(gap===0)gapClass='on-list';else if(gapPct<0.1)gapClass='close';
+      const live=row.live?'<span class="active-tag">LIVE</span>':'';
+      const disp=row.display||row.v.toLocaleString();
+      html+=`<tr class="data-row ${isA?'active-row':''}">
+        <td class="rank-col">${i+1}</td>
+        <td class="name-col ${isA?'active':''}">${row.n}${live}</td>
+        <td class="year-col">${row.y||''}</td>
+        ${isLongest?`<td class="opp-col">${row.opp||''}</td>`:''}
+        <td class="stat-col">${disp}</td>
+        ${!isLongest?`<td class="gap-col ${gapClass}">${gap===0?'#1':'-'+gap.toLocaleString()}</td>`:''}
+      </tr>`;
+    });
+    html+=`</tbody></table>`;
+  }
+  el.innerHTML=html||'<div class="empty-state">No records to display.</div>';
+}
+
+// ─── GROUP TABS ───────────────────────────────────────────────────────────────
+function renderGroupTabs(elId,groups,active,onClick){
+  const el=document.getElementById(elId);
+  el.innerHTML=groups.map(g=>`<div class="group-tab ${g===active?'active':''}" onclick="(${onClick.toString()})('${g}')">${g}</div>`).join('');
+}
+
+// ─── GAME HISTORY ─────────────────────────────────────────────────────────────
+function renderGameHistory(){
+  const el=document.getElementById('game-history-list');
+  const ce=document.getElementById('game-count');
+  if(!state.games.length){el.innerHTML='<div class="empty-state">No games logged.</div>';ce.textContent='';return;}
+  ce.textContent=`${state.games.length} game${state.games.length!==1?'s':''}`;
+  let html='';
+  for(let i=state.games.length-1;i>=0;i--){
+    const g=state.games[i];
+    const hasST=(g.punting||[]).length+(g.returns||[]).length+(g.field_goals||[]).length+(g.extra_points||[]).length;
+    const hasDef=(g.defense||[]).length;
+    const offN=(g.rushing||[]).length+(g.passing||[]).length+(g.receiving||[]).length;
+    html+=`<div class="game-history-row">
+      <span class="gh-date">${g.date}</span>
+      <div>
+        <div class="gh-opp">${g.result?g.result+' — ':''}vs ${g.opp} ${g.loc==='away'?'(Away)':g.loc==='neutral'?'(Neutral)':''}</div>
+        <div class="gh-meta">Rush:${(g.rushing||[]).length} Pass:${(g.passing||[]).length} Rec:${(g.receiving||[]).length}${hasST?' · ST:'+hasST:''}${hasDef?' · Def:'+hasDef:''}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteGame(${i})">✕</button>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+function deleteGame(i){if(!confirm('Delete this game?'))return;state.games.splice(i,1);rebuildTotals();saveState();renderGameHistory();renderDashboard();renderSeasonTotals();}
+
+// ─── ACTIVE PLAYERS ──────────────────────────────────────────────────────────
+function renderActivePlayers(){
+  const el=document.getElementById('active-players-list');
+  if(!state.activePlayers.length){el.innerHTML='<div class="empty-state">No active players.</div>';return;}
+  el.innerHTML=state.activePlayers.map((p,i)=>
+    `<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;flex:1">${p}</span>
+      <button class="btn btn-secondary btn-sm" onclick="removeActivePlayer(${i})">REMOVE</button>
+    </div>`).join('');
+}
+function isCity(s){
+  return /,\s*(CA|AZ|ID|UT|WA|OR|TX|HI|NV|CO|FL|GA|MO|MI|NE|IL|PA|NY|OH|IN)\b/.test(s)||
+         /,\s*(California|Arizona|Idaho|Utah|Washington|Oregon|Texas|Hawaii|Nevada|Colorado)\b/i.test(s);
+}
+function isValidRosterName(s){
+  if(!s||s.length<4)return false;
+  if(isCity(s))return false;
+  if(/^\d/.test(s))return false;
+  if(/^[A-Z]{1,3}$/.test(s))return false;
+  if(/^\d+-\d+$/.test(s))return false;
+  if(/^R?-?(Sr|Jr|So|Fr|Gr)\.$/.test(s))return false;
+  if(/^-$/.test(s))return false;
+  if(/^(QB|RB|WR|TE|OL|DL|LB|CB|S|K|P|LS|DE|DB)$/.test(s))return false;
+  const words=s.trim().split(/\s+/);
+  return words.length>=2&&/^[A-Z][a-zA-Z']/.test(words[0]);
+}
+function parseRosterName(line){
+  // Try tab-separated columns first — web roster tables use tabs
+  const tabs=line.split('\t').map(s=>s.trim());
+  for(const col of tabs){
+    if(isValidRosterName(col))return col.replace(/\s+/g,' ').trim();
+  }
+  // Fallback: strip numbers/positions from plain text line
+  let clean=line.trim()
+    .replace(/^\d+\s+/,'')
+    .replace(/\s+(QB|RB|WR|TE|OL|DL|LB|CB|S|K|P|LS|DE|DB)\s.*$/,'')
+    .replace(/\s+#?\d+$/,'')
+    .replace(/\s+/g,' ').trim();
+  // Handle "Last, First" format
+  if(/^[^,]+,[^,]+$/.test(clean)){
+    const[last,first]=clean.split(',').map(s=>s.trim());
+    clean=first+' '+last;
+  }
+  if(isValidRosterName(clean))return clean;
+  return null;
+}
+
+function bulkAddPlayers(){
+  const raw = document.getElementById('bulk-roster-paste').value.trim();
+  const msg = document.getElementById('player-msg');
+  if (!raw) return;
+  const lines = raw.split('\n').filter(l => l.trim().length > 1);
+  let added = 0, skipped = 0;
+  for (const line of lines) {
+    const name = parseRosterName(line);
+    if (!name) continue;
+    if (state.activePlayers.includes(name)) { skipped++; continue; }
+    state.activePlayers.push(name);
+    added++;
+  }
+  saveState();
+  document.getElementById('bulk-roster-paste').value = '';
+  msg.textContent = `✓ Added ${added} player${added!==1?'s':''}${skipped?' ('+skipped+' already in list)':''}.`;
+  msg.className = 'msg ok';
+  renderActivePlayers(); renderDashboard();
+  setTimeout(() => { msg.textContent = ''; }, 4000);
+}
+
+function addActivePlayer(){
+  const name=document.getElementById('new-player-name').value.trim();
+  const msg=document.getElementById('player-msg');
+  if(!name)return;
+  if(state.activePlayers.includes(name)){msg.textContent='Already in list.';msg.className='msg err';return;}
+  state.activePlayers.push(name);saveState();
+  document.getElementById('new-player-name').value='';
+  msg.textContent=`✓ ${name} added.`;msg.className='msg ok';
+  renderActivePlayers();renderDashboard();
+  setTimeout(()=>{msg.textContent='';},3000);
+}
+function removeActivePlayer(i){state.activePlayers.splice(i,1);saveState();renderActivePlayers();renderDashboard();}
+
+// ─── SEASON TOTALS ────────────────────────────────────────────────────────────
+function renderSeasonTotals(){
+  const el=document.getElementById('season-totals-display');
+  if(!Object.keys(state.seasonTotals).length){el.innerHTML='<div class="empty-state">No stats logged.</div>';return;}
+  let html='<table class="rec-table"><thead><tr><th>Player</th><th>Category</th><th style="text-align:right">Season Total</th><th style="text-align:right">Best Game</th></tr></thead><tbody>';
+  for(const[player,cats] of Object.entries(state.seasonTotals)){
+    for(const[catKey,val] of Object.entries(cats)){
+      if(!val)continue;
+      const best=(state.bestGames[player]||{})[catKey]||0;
+      const catLabel=RB[catKey]?.label||catKey;
+      const isA=state.activePlayers.includes(player);
+      html+=`<tr class="data-row ${isA?'active-row':''}">
+        <td class="name-col ${isA?'active':''}">${player}</td>
+        <td style="color:var(--text-mid);font-size:11px">${catLabel}</td>
+        <td class="stat-col">${val.toLocaleString()}</td>
+        <td class="stat-col" style="color:var(--text-dim)">${best.toLocaleString()}</td>
+      </tr>`;
+    }
+  }
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────────────────────────
+// Career key mapping: short alias → record book catKey
+const CAREER_KEY_MAP = {
+  pass_att:'passing_att', pass_cmp:'passing_cmp', pass_yds:'passing_yds', pass_td:'passing_td',
+  rush_att:'rushing_att', rush_yds:'rushing_yds', rush_td:'rushing_td',
+  rec:'receptions', rec_yds:'rec_yds', rec_td:'rec_td',
+  fg_made:'fg_made', xp_made:'xp_made', kick_scoring:'kick_scoring',
+  tackles:'interceptions', sacks:'interceptions', ints:'interceptions', // defense placeholder
+};
+
+function autoParseCareerSummaries(){
+  const raw = document.getElementById('career-baseline-paste').value.trim();
+  const msg = document.getElementById('baseline-msg');
+  if (!raw) return;
+
+  const extracted = parseCareerSummariesDoc(raw);
+  let count = 0;
+  for (const [name, stats] of Object.entries(extracted)) {
+    if (!state.careerBaselines[name]) state.careerBaselines[name] = {};
+    Object.assign(state.careerBaselines[name], stats);
+    count++;
+  }
+  saveState();
+  document.getElementById('career-baseline-paste').value = '';
+  renderBaselineDisplay();
+  msg.textContent = `✓ Extracted baselines for ${count} player${count!==1?'s':''} with non-zero stats.`;
+  msg.className = 'msg ok';
+  setTimeout(()=>{ msg.textContent=''; }, 4000);
+}
+
+function parseCareerSummariesDoc(raw) {
+  const results = {};
+  // Split on player name headers: "LASTNAME, Firstname" at start of a segment
+  const blocks = raw.split(/(?=[A-Z]{2,}(?:[A-Z\s'-])*,\s+[A-Z][a-z])/);
+
+  for (const block of blocks) {
+    if (!block.trim()) continue;
+    // Extract name: "LAST, First" format
+    const nm = block.match(/^([A-Z][A-Z\s'-]+),\s+([A-Za-z][a-zA-Z\s'-]+?)(?:\s+Rushing|\s+SEASON|\s+Tackles|\s+Single)/);
+    if (!nm) continue;
+    const lastName = nm[1].trim().split(/\s+/).map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(' ');
+    const firstName = nm[2].trim();
+    const name = `${firstName} ${lastName}`;
+    const stats = {};
+
+    // TOTAL row: rushing/passing
+    // Format: TOTAL gp rush_att rush_yds rush_td lg avg avg comp-att-int pass_yds pass_td ...
+    const rpTotal = block.match(/\bTOTAL(?:\s+FOR\s+ISU)?\s+(\d+)\s+(-?\d+)\s+(-?\d+)\s+(\d+)\s+\d+\s+[\d.-]+\s+[\d.-]+\s+(\d+)-(\d+)-(\d+)\s+(\d+)\s+(\d+)/);
+    if (rpTotal) {
+      const rAtt=parseInt(rpTotal[2]), rYds=parseInt(rpTotal[3]), rTd=parseInt(rpTotal[4]);
+      const pCmp=parseInt(rpTotal[5]), pAtt=parseInt(rpTotal[6]), pInt=parseInt(rpTotal[7]);
+      const pYds=parseInt(rpTotal[8]), pTd=parseInt(rpTotal[9]);
+      if (rAtt>0){ stats.rushing_att=rAtt; stats.rushing_yds=rYds; stats.rushing_td=rTd; }
+      if (pAtt>0){ stats.passing_att=pAtt; stats.passing_cmp=pCmp; stats.passing_yds=pYds; stats.passing_td=pTd; }
+    }
+
+    // TOTAL row for tackles/receiving (last one in block)
+    // Format: TOTAL gp ua a total tfl pbu ff fr blk sacks int rec yds td lg ...
+    const tackRows = [...block.matchAll(/\bTOTAL(?:\s+FOR\s+ISU)?\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+-[\d.]+\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)/g)];
+    if (tackRows.length) {
+      const t = tackRows[tackRows.length-1];
+      const rec=parseInt(t[1]), recYds=parseInt(t[2]), recTd=parseInt(t[3]);
+      if (rec>0){ stats.receptions=rec; stats.rec_yds=recYds; stats.rec_td=recTd; }
+    }
+
+    // Punting: TOTAL row for punting section
+    // Format: TOTAL gp no yds lg avg/g rush rcv pr kr ir total avg/g
+    const puntRow = block.match(/\bTOTAL(?:\s+FOR\s+ISU)?\s+\d+\s+(\d+)\s+(\d+)\s+\d+\s+[\d.]+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+/);
+    if (puntRow) {
+      const pNo=parseInt(puntRow[1]), pYds=parseInt(puntRow[2]);
+      // punt_avg is derived — store raw for future use if needed
+    }
+
+    // FG/XP from scoring TOTAL row if present
+    // Format: TOTAL gp td rush rcv ret pat 2pat fg total avg ...
+    const scoreRow = block.match(/\bTOTAL(?:\s+FOR\s+ISU)?\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+(\d+)\s+\d+/);
+    // fg is 8th column — we track this separately via game XML so skip for now
+
+    if (Object.keys(stats).length > 0) results[name] = stats;
+  }
+  return results;
+}
+
+// Keep manual entry as fallback
+function autoParseCareerSummaries(){
+  const raw=document.getElementById('career-baseline-paste').value.trim();
+  const msg=document.getElementById('baseline-msg');
+  if(!raw)return;
+  const extracted=parseCareerSummariesDoc(raw);
+  let count=0;
+  for(const[name,stats] of Object.entries(extracted)){
+    if(!state.careerBaselines[name])state.careerBaselines[name]={};
+    Object.assign(state.careerBaselines[name],stats);
+    count++;
+  }
+  saveState();
+  document.getElementById('career-baseline-paste').value='';
+  renderBaselineDisplay();
+  msg.textContent=`✓ Extracted baselines for ${count} player${count!==1?'s':''} with non-zero stats.`;
+  msg.className='msg ok';
+  setTimeout(()=>{msg.textContent='';},4000);
+}
+
+function parseCareerSummariesDoc(raw){
+  const results={};
+  // Split into player blocks on "LASTNAME, Firstname" headers
+  const blocks=raw.split(/(?=[A-Z]{2,}(?:[A-Z\s'-]*),\s+[A-Z][a-z])/);
+  for(const block of blocks){
+    if(!block.trim())continue;
+    const nm=block.match(/^([A-Z][A-Z\s'-]+),\s+([A-Za-z][a-zA-Z\s'-]+?)(?:\s+Rushing|\s+SEASON|\s+Tackles|\s+Single)/);
+    if(!nm)continue;
+    const lastName=nm[1].trim().split(/\s+/).map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(' ');
+    const firstName=nm[2].trim();
+    const name=`${firstName} ${lastName}`;
+    const stats={};
+    // Rushing/Passing TOTAL row
+    const rp=block.match(/\bTOTAL(?:\s+FOR\s+ISU)?\s+(\d+)\s+(-?\d+)\s+(-?\d+)\s+(\d+)\s+\d+\s+[\d.-]+\s+[\d.-]+\s+(\d+)-(\d+)-(\d+)\s+(\d+)\s+(\d+)/);
+    if(rp){
+      const rAtt=parseInt(rp[2]),rYds=parseInt(rp[3]),rTd=parseInt(rp[4]);
+      const pCmp=parseInt(rp[5]),pAtt=parseInt(rp[6]),pYds=parseInt(rp[8]),pTd=parseInt(rp[9]);
+      if(rAtt>0){stats.rushing_att=rAtt;stats.rushing_yds=rYds;stats.rushing_td=rTd;}
+      if(pAtt>0){stats.passing_att=pAtt;stats.passing_cmp=pCmp;stats.passing_yds=pYds;stats.passing_td=pTd;}
+    }
+    // Tackles/Receiving TOTAL row — last match
+    const tRows=[...block.matchAll(/\bTOTAL(?:\s+FOR\s+ISU)?\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+-[\d.]+\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)/g)];
+    if(tRows.length){
+      const t=tRows[tRows.length-1];
+      const rec=parseInt(t[1]),recYds=parseInt(t[2]),recTd=parseInt(t[3]);
+      if(rec>0){stats.receptions=rec;stats.rec_yds=recYds;stats.rec_td=recTd;}
+    }
+    // Punting TOTAL
+    const pRow=block.match(/\bTOTAL(?:\s+FOR\s+ISU)?\s+\d+\s+(\d+)\s+(\d+)\s+\d+\s+[\d.]+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s+[\d.]+/);
+    if(pRow){
+      const pNo=parseInt(pRow[1]),pYds=parseInt(pRow[2]);
+      if(pNo>0){stats.punt_no=pNo;stats.punt_yds=pYds;}
+    }
+    if(Object.keys(stats).length>0)results[name]=stats;
+  }
+  return results;
+}
+
+function saveCareerBaselines(){
+  const raw = document.getElementById('career-baseline-paste').value.trim();
+  const msg = document.getElementById('baseline-msg');
+  if (!raw) return;
+  let count = 0;
+  for (const line of raw.split('\n').filter(l=>l.trim())) {
+    const parts = line.split('|').map(s=>s.trim());
+    if (parts.length < 2) continue;
+    const name = parts[0].trim();
+    if (!name) continue;
+    if (!state.careerBaselines[name]) state.careerBaselines[name] = {};
+    for (const part of parts.slice(1)) {
+      const m = part.match(/^(\w+):\s*(\d+)/);
+      if (!m) continue;
+      const catKey = CAREER_KEY_MAP[m[1]] || m[1];
+      state.careerBaselines[name][catKey] = parseInt(m[2]);
+    }
+    count++;
+  }
+  saveState();
+  renderBaselineDisplay();
+  msg.textContent = `✓ Saved baselines for ${count} player${count!==1?'s':''}.`;
+  msg.className = 'msg ok';
+  setTimeout(()=>{ msg.textContent=''; }, 3000);
+}
+
+function clearCareerBaselines(){
+  if (!confirm('Clear all career baselines?')) return;
+  state.careerBaselines = {};
+  saveState();
+  document.getElementById('career-baseline-paste').value = '';
+  renderBaselineDisplay();
+}
+
+function renderBaselineDisplay(){
+  const el = document.getElementById('baseline-display');
+  if (!el) return;
+  const entries = Object.entries(state.careerBaselines);
+  if (!entries.length) { el.innerHTML=''; return; }
+  let html = '<table class="rec-table"><thead><tr><th>Player</th><th>Category</th><th style="text-align:right">Baseline</th></tr></thead><tbody>';
+  for (const [player, cats] of entries) {
+    for (const [catKey, val] of Object.entries(cats)) {
+      const label = RB[catKey]?.label || catKey;
+      html += `<tr class="data-row"><td class="name-col">${player}</td><td style="color:var(--text-mid);font-size:11px">${label}</td><td class="stat-col">${val.toLocaleString()}</td></tr>`;
+    }
+  }
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function newSeason(){
+  if(!confirm('Start a new season? This clears all logged games and season totals. Your active player list is kept.\n\nExport your data first if you want to save this season.')) return;
+  state.games=[];state.seasonTotals={};state.bestGames={};
+  saveState();renderAll();
+  document.getElementById('io-msg').textContent='✓ New season started. Add your 2026 roster in Active Players.';
+  document.getElementById('io-msg').className='msg ok';
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`isu-tracker-${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{Object.assign(state,JSON.parse(ev.target.result));rebuildTotals();saveState();renderAll();
+      document.getElementById('io-msg').textContent='✓ Imported.';document.getElementById('io-msg').className='msg ok';}
+    catch{document.getElementById('io-msg').textContent='⚠ Invalid file.';document.getElementById('io-msg').className='msg err';}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+function resetAllData(){
+  if(!confirm('Reset all logged games and season totals?'))return;
+  state.games=[];state.seasonTotals={};state.bestGames={};
+  saveState();renderAll();
+  document.getElementById('io-msg').textContent='✓ Reset.';document.getElementById('io-msg').className='msg ok';
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if(id==='records')renderRecords();
+  if(id==='data'){renderActivePlayers();renderSeasonTotals();}
+}
+
+function renderAll(){renderDashboard();renderGameHistory();renderActivePlayers();renderSeasonTotals();renderBaselineDisplay();}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadState();rebuildTotals();renderAll();
+</script>
+</body>
+</html>
